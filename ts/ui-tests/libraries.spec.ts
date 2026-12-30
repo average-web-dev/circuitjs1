@@ -37,7 +37,7 @@ test("a data: URL library's parts can be used, also after a reload", async ({ si
     if (!await sim.dialog.isVisible())
         await sim.click(144, 96);
     await expect(sim.dialog.locator("option", { hasText: "LIBDIODE" })).toHaveCount(1);
-    await sim.dialog.locator("select").first().selectOption({ label: "LIBDIODE" });
+    await sim.dialog.locator("select").nth(1).selectOption({ label: "LIBDIODE" });
     await page.keyboard.press("Escape");
     // and it's saved with the circuit, so the circuit works without the library
     expect(await sim.dump()).toContain('<dm nm="LIBDIODE"');

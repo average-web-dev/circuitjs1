@@ -36,6 +36,7 @@ export class TypeScrollPopup {
     private originalElm: any;
     private sim: CirSim;
     private originalPnp: number;
+    private originalModelName: string;
     private currentPnp: number;
     private gateIndex = 0;
     private typeLabel!: HTMLDivElement;
@@ -74,6 +75,7 @@ export class TypeScrollPopup {
         this.sim.undoManager.pushUndo();
 
         this.originalPnp = this.myElm.pnp;
+        this.originalModelName = this.myElm.modelName;
         this.currentPnp = this.originalPnp;
         if (this.myElm.isGateElm()) {
             this.gateIndex = TypeScrollPopup.gateDumpTypes.indexOf(this.myElm.getDumpType());
@@ -176,14 +178,13 @@ export class TypeScrollPopup {
         const e = this.myElm;
         if (e.isGateElm()) {
             this.stepGate(dir);
-        } else if (e.isMosfetElm()) {
-            e.pnp = -e.pnp;
-            e.flags ^= e.FLAG_PNP;
-            e.setPoints();
-            this.currentPnp = e.pnp;
-        } else if (e.isTransistorElm()) {
-            e.pnp = -e.pnp;
-            e.setPoints();
+        } else if (e.isMosfetElm() || e.isTransistorElm()) {
+            e.setPnp(-e.pnp);
+            // back to the type it was, so give it the model it had too
+            if (e.pnp === this.originalPnp) {
+                e.modelName = this.originalModelName;
+                e.updateModels();
+            }
             this.currentPnp = e.pnp;
         }
         this.sim.needAnalyze();

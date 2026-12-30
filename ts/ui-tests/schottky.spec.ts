@@ -14,7 +14,7 @@ test("a Schottky diode is placed from the menu, edited, and undone", async ({ si
     const options = sim.dialog.locator("option");
     await expect(options.filter({ hasText: "1N5711" })).toHaveCount(1);
     await expect(options.filter({ hasText: "1N4148" })).toHaveCount(0);
-    await sim.dialog.locator("select").first().selectOption({ label: "1N5711 (Schottky)" });
+    await sim.dialog.locator("select").nth(1).selectOption({ label: "1N5711 (Schottky)" });
     await sim.dialog.getByRole("button", { name: "OK" }).click();
     expect(await sim.prop(0, "modelName")).toBe("1N5711");
 
