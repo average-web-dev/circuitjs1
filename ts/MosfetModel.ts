@@ -25,6 +25,7 @@ import { CircuitXMLSerializer } from "./CircuitXMLSerializer";
 import { CircuitXMLDeserializer } from "./CircuitXMLDeserializer";
 import { ModelRegistry } from "./ModelRegistry";
 import { CirSim } from "./CirSim";
+import { DiodeModel } from "./DiodeModel";
 import { Locale } from "./Locale";
 import { parseIntStrict, parseFloatStrict } from "./NumberParse";
 
@@ -43,6 +44,14 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
     lambda: number = 0;             // channel-length modulation (1/V), 0=ideal
     capGS: number = 0;              // Cgs: gate-source capacitance (F), 0=disabled
     capGD: number = 0;              // Cgd: gate-drain capacitance (F), 0=disabled
+
+    // the rest of what's in a power MOSFET.  Not used for JFETs
+    capDS: number = 0;              // Cds: drain-source capacitance (F), 0=disabled
+    resD: number = 0;               // Rd: series resistance in the drain (ohms), 0=none
+    resG: number = 0;               // Rg: series resistance in the gate (ohms), 0=none
+    bodySatCur: number = 0;         // body diode's saturation current (A), 0=use default diode
+    bodyEmissionCoeff: number = 1;  // body diode's emission coefficient, if bodySatCur is set
+    bodyBreakdown: number = 0;      // body diode's breakdown voltage (V), 0=none
 
     // these describe how parts using this model are drawn/simulated; they were formerly
     // per-element (or, worse, circuit-wide) flags, but they really describe the physical
@@ -79,6 +88,12 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
             this.lambda = copy.lambda;
             this.capGS = copy.capGS;
             this.capGD = copy.capGD;
+            this.capDS = copy.capDS;
+            this.resD = copy.resD;
+            this.resG = copy.resG;
+            this.bodySatCur = copy.bodySatCur;
+            this.bodyEmissionCoeff = copy.bodyEmissionCoeff;
+            this.bodyBreakdown = copy.bodyBreakdown;
             this.showBulk = copy.showBulk;
             this.digitalSymbol = copy.digitalSymbol;
             this.bodyDiode = copy.bodyDiode;
@@ -101,6 +116,20 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
     setJfet(): MosfetModel {
         this.flags |= MosfetModel.FLAG_JFET;
         return this;
+    }
+
+    // does the body diode differ from the default diode?
+    hasOwnBodyDiode(): boolean { return this.bodySatCur > 0 || this.bodyBreakdown > 0; }
+
+    getBodyDiodeModel(): DiodeModel {
+        const def = DiodeModel.getDefaultModel();
+        if (!this.hasOwnBodyDiode())
+            return def;
+        const own = this.bodySatCur > 0;
+        const dm = new DiodeModel(own ? this.bodySatCur : def.saturationCurrent, 0,
+            own ? this.bodyEmissionCoeff : def.emissionCoefficient, this.bodyBreakdown, null);
+        dm.name = this.name + "-body";
+        return dm;
     }
 
     static getModelWithName(name: string): MosfetModel {
@@ -177,6 +206,7 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         for (const mm of MosfetModel.registry.models()) {
             if (mm.isJfet() === jfet && Math.abs(mm.threshold - vt) < 1e-15 && Math.abs(mm.beta - beta) < 1e-15 &&
                 mm.lambda === 0 && mm.capGS === 0 && mm.capGD === 0 &&
+                mm.capDS === 0 && mm.resD === 0 && mm.resG === 0 && !mm.hasOwnBodyDiode() &&
                 mm.showBulk === showBulk && mm.bodyDiode === bodyDiode && mm.bodyTerminal === bodyTerminal &&
                 mm.digitalSymbol === digitalSymbol && mm.showBodyDiodeSymbol === showBodyDiodeSymbol)
                 return mm;
@@ -265,6 +295,18 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
             CircuitXMLSerializer.dumpAttr(elem, "cgs", this.capGS);
         if (this.capGD !== 0)
             CircuitXMLSerializer.dumpAttr(elem, "cgd", this.capGD);
+        if (this.capDS !== 0)
+            CircuitXMLSerializer.dumpAttr(elem, "cds", this.capDS);
+        if (this.resD !== 0)
+            CircuitXMLSerializer.dumpAttr(elem, "rd", this.resD);
+        if (this.resG !== 0)
+            CircuitXMLSerializer.dumpAttr(elem, "rg", this.resG);
+        if (this.bodySatCur !== 0) {
+            CircuitXMLSerializer.dumpAttr(elem, "dis", this.bodySatCur);
+            CircuitXMLSerializer.dumpAttr(elem, "dn", this.bodyEmissionCoeff);
+        }
+        if (this.bodyBreakdown !== 0)
+            CircuitXMLSerializer.dumpAttr(elem, "dbv", this.bodyBreakdown);
         // dumped unconditionally (not just when true) since these default to true for MOSFETs;
         // an omitted attribute would otherwise be misread as true again on reload
         CircuitXMLSerializer.dumpAttr(elem, "sb", this.showBulk ? 1 : 0);
@@ -289,6 +331,12 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         this.lambda = xml.parseDoubleAttr("la", this.lambda);
         this.capGS = xml.parseDoubleAttr("cgs", this.capGS);
         this.capGD = xml.parseDoubleAttr("cgd", this.capGD);
+        this.capDS = xml.parseDoubleAttr("cds", this.capDS);
+        this.resD = xml.parseDoubleAttr("rd", this.resD);
+        this.resG = xml.parseDoubleAttr("rg", this.resG);
+        this.bodySatCur = xml.parseDoubleAttr("dis", this.bodySatCur);
+        this.bodyEmissionCoeff = xml.parseDoubleAttr("dn", this.bodyEmissionCoeff);
+        this.bodyBreakdown = xml.parseDoubleAttr("dbv", this.bodyBreakdown);
         this.showBulk = xml.parseIntAttr("sb", this.showBulk ? 1 : 0) !== 0;
         this.digitalSymbol = xml.parseIntAttr("dsy", this.digitalSymbol ? 1 : 0) !== 0;
         this.bodyDiode = xml.parseIntAttr("bd", this.bodyDiode ? 1 : 0) !== 0;
@@ -327,7 +375,17 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         }
         if (n === idx++) return new EditInfo("Lambda", this.lambda).setDimensionless().newColumnMethod();
         if (n === idx++) return new EditInfo("Gate-Source Capacitance (Cgs)", this.capGS);
-        if (n === idx) return new EditInfo("Gate-Drain Capacitance (Cgd)", this.capGD);
+        if (n === idx++) return new EditInfo("Gate-Drain Capacitance (Cgd)", this.capGD);
+        if (!this.isJfet()) {
+            if (n === idx++) return new EditInfo("Drain-Source Capacitance (Cds)", this.capDS);
+            if (n === idx++) return new EditInfo("Drain Series Resistance (Rd)", this.resD);
+            if (n === idx++) return new EditInfo("Gate Series Resistance (Rg)", this.resG);
+            if (this.showBulk && this.bodyDiode) {
+                if (n === idx++) return new EditInfo("Body Diode Saturation Current (0 = default diode)", this.bodySatCur);
+                if (n === idx++) return new EditInfo("Body Diode Emission Coefficient", this.bodyEmissionCoeff).setDimensionless().setPositive();
+                if (n === idx++) return new EditInfo("Body Diode Breakdown Voltage (0 = none)", this.bodyBreakdown);
+            }
+        }
         return null;
     }
 
@@ -364,6 +422,14 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         if (n === idx) this.lambda = (ei.value >= 0) ? ei.value : this.lambda;
         else if (n === idx + 1) this.capGS = (ei.value >= 0) ? ei.value : this.capGS;
         else if (n === idx + 2) this.capGD = (ei.value >= 0) ? ei.value : this.capGD;
+        else if (n > idx + 2 && ei.value >= 0) {
+            if (n === idx + 3) this.capDS = ei.value;
+            if (n === idx + 4) this.resD = ei.value;
+            if (n === idx + 5) this.resG = ei.value;
+            if (n === idx + 6) this.bodySatCur = ei.value;
+            if (n === idx + 7 && ei.value > 0) this.bodyEmissionCoeff = ei.value;
+            if (n === idx + 8) this.bodyBreakdown = ei.value;
+        }
         MosfetModel.registry.resave(this);
         CirSim.theApp.updateModels();
     }

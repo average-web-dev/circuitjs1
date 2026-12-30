@@ -391,7 +391,7 @@ function describePart(ce: CircuitElm, timeStep: number): Desc | null {
                  value: e.pnp === 1 ? "2N7000" : "BS250",
                  props: { "Sim.Device": e.pnp === 1 ? "NMOS" : "PMOS", "Sim.Type": "MOS1",
                           "Sim.Pins": e.pnp === 1 ? "1=S 2=G 3=D 1=B" : "1=D 2=G 3=S 3=B",
-                          "Sim.Params": simParams(mosfetParams(e)).replace(/^level=1 /, "") + caps } };
+                          "Sim.Params": simParams(mosfetParams(e)).replace(/^level=1 /, "") + (m.resD > 0 ? ` rd=${simNum(m.resD)}` : "") + caps } };
     }
     // same post order as mosfets.  Q_*JFET_DGS pins: 1=D 2=G 3=S
     if (C === Loaded.JfetElm)

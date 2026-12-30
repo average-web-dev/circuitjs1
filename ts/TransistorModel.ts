@@ -49,6 +49,9 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
     invEarlyVoltF: number = 0;
     invEarlyVoltR: number = 0;
     betaR: number = 1;
+    // BF: forward beta.  Each transistor has its own (see TransistorElm.beta), which is set to this
+    // when the model is chosen for it.  0=not given, so the transistor keeps the one it has
+    betaF: number = 0;
 
     // Junction capacitance parameters (SPICE Gummel-Poon charge storage)
     // These model the physical depletion-layer capacitance of each PN junction.
@@ -121,6 +124,7 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
             this.invEarlyVoltF = copy.invEarlyVoltF;
             this.invEarlyVoltR = copy.invEarlyVoltR;
             this.betaR = copy.betaR;
+            this.betaF = copy.betaF;
             this.junctionCapBE = copy.junctionCapBE;
             this.junctionPotBE = copy.junctionPotBE;
             this.junctionExpBE = copy.junctionExpBE;
@@ -310,6 +314,7 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
         if (n === 18) return new EditInfo("B-C Junction Grading Coefficient (MJC)", this.junctionExpBC).setPositive();
         if (n === 19) return new EditInfo("Forward Transit Time TF (s)", this.transitTimeF);
         if (n === 20) return new EditInfo("Reverse Transit Time TR (s)", this.transitTimeR);
+        if (n === 21) return new EditInfo("Beta/hFE When Model Is Chosen (BF, 0 = keep)", this.betaF).setDimensionless();
         return null;
     }
 
@@ -343,6 +348,10 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
             if (ei.value >= 0) this.transitTimeR = ei.value;
             else ei.setError("must be >= 0");
         }
+        if (n === 21) {
+            if (ei.value >= 0) this.betaF = ei.value;
+            else ei.setError("must be >= 0");
+        }
         TransistorModel.registry.resave(this);
         this.updateModel();
         CircuitElm.app.updateModels();
@@ -374,6 +383,8 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
         CircuitXMLSerializer.dumpAttr(elem, "vaf", this.invEarlyVoltF);
         CircuitXMLSerializer.dumpAttr(elem, "var", this.invEarlyVoltR);
         CircuitXMLSerializer.dumpAttr(elem, "br", this.betaR);
+        if (this.betaF !== 0)
+            CircuitXMLSerializer.dumpAttr(elem, "bf", this.betaF);
         if (this.junctionCapBE !== 0) {
             CircuitXMLSerializer.dumpAttr(elem, "cje", this.junctionCapBE);
             CircuitXMLSerializer.dumpAttr(elem, "vje", this.junctionPotBE);
@@ -412,6 +423,7 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
         this.invEarlyVoltF = xml.parseDoubleAttr("vaf", this.invEarlyVoltF);
         this.invEarlyVoltR = xml.parseDoubleAttr("var", this.invEarlyVoltR);
         this.betaR = xml.parseDoubleAttr("br", this.betaR);
+        this.betaF = xml.parseDoubleAttr("bf", this.betaF);
         this.junctionCapBE = xml.parseDoubleAttr("cje", this.junctionCapBE);
         this.junctionPotBE = xml.parseDoubleAttr("vje", this.junctionPotBE);
         this.junctionExpBE = xml.parseDoubleAttr("mje", this.junctionExpBE);
