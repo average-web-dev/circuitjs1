@@ -19,6 +19,7 @@
 
 import type { Editable } from "./Editable";
 import { EditInfo } from "./EditInfo";
+import { Choice } from "./Choice";
 import { StringTokenizer } from "./StringTokenizer";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { CircuitXMLSerializer } from "./CircuitXMLSerializer";
@@ -28,6 +29,11 @@ import { CirSim } from "./CirSim";
 import { DiodeModel } from "./DiodeModel";
 import { Locale } from "./Locale";
 import { parseIntStrict, parseFloatStrict } from "./NumberParse";
+
+// the kind of channel a model is for.  "" is for both, like the built-in models
+export type Channel = "" | "n" | "p";
+
+const CHANNELS: [Channel, string][] = [["", "N- and P-Channel"], ["n", "N-Channel"], ["p", "P-Channel"]];
 
 export class MosfetModel implements Editable, Comparable<MosfetModel> {
 
@@ -39,6 +45,7 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
     flags: number = 0;
     name: string;
     description: string | null;
+    channel: Channel = "";
     threshold: number;              // Vt: threshold voltage (V)
     beta: number;                   // transconductance parameter (A/V^2)
     lambda: number = 0;             // channel-length modulation (1/V), 0=ideal
@@ -83,6 +90,7 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         } else if (dOrCopy instanceof MosfetModel) {
             const copy = dOrCopy;
             this.flags = copy.flags;
+            this.channel = copy.channel;
             this.threshold = copy.threshold;
             this.beta = copy.beta;
             this.lambda = copy.lambda;
@@ -117,6 +125,9 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         this.flags |= MosfetModel.FLAG_JFET;
         return this;
     }
+
+    // can parts with this kind of channel use it?
+    fits(channel: Channel): boolean { return this.channel === "" || this.channel === channel; }
 
     // does the body diode differ from the default diode?
     hasOwnBodyDiode(): boolean { return this.bodySatCur > 0 || this.bodyBreakdown > 0; }
@@ -204,7 +215,7 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
             showBulk: boolean, bodyDiode: boolean, bodyTerminal: boolean, digitalSymbol: boolean,
             showBodyDiodeSymbol: boolean): MosfetModel {
         for (const mm of MosfetModel.registry.models()) {
-            if (mm.isJfet() === jfet && Math.abs(mm.threshold - vt) < 1e-15 && Math.abs(mm.beta - beta) < 1e-15 &&
+            if (mm.isJfet() === jfet && mm.channel === "" && Math.abs(mm.threshold - vt) < 1e-15 && Math.abs(mm.beta - beta) < 1e-15 &&
                 mm.lambda === 0 && mm.capGS === 0 && mm.capGD === 0 &&
                 mm.capDS === 0 && mm.resD === 0 && mm.resG === 0 && !mm.hasOwnBodyDiode() &&
                 mm.showBulk === showBulk && mm.bodyDiode === bodyDiode && mm.bodyTerminal === bodyTerminal &&
@@ -232,11 +243,13 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         return mm;
     }
 
-    // jfet selects whether to return models meant for JfetElm or for MosfetElm
-    static getModelList(jfet: boolean): MosfetModel[] {
+    // jfet selects whether to return models meant for JfetElm or for MosfetElm, and channel which
+    // kind.  current is the one that's used now, and is always there: circuits may use a model
+    // for the other kind
+    static getModelList(jfet: boolean, channel: Channel, current?: MosfetModel): MosfetModel[] {
         const vector: MosfetModel[] = [];
         for (const mm of MosfetModel.registry.models()) {
-            if (mm.internal || mm.isJfet() !== jfet)
+            if (mm.internal || mm.isJfet() !== jfet || !(mm.fits(channel) || mm === current))
                 continue;
             if (!vector.includes(mm))
                 vector.push(mm);
@@ -287,6 +300,8 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         const elem = doc.createElement("mm");
         CircuitXMLSerializer.dumpAttr(elem, "nm", this.name);
         CircuitXMLSerializer.dumpAttr(elem, "f", this.flags);
+        if (this.channel !== "")
+            CircuitXMLSerializer.dumpAttr(elem, "ch", this.channel);
         CircuitXMLSerializer.dumpAttr(elem, "vt", this.threshold);
         CircuitXMLSerializer.dumpAttr(elem, "be", this.beta);
         if (this.lambda !== 0)
@@ -326,6 +341,8 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
 
     undumpXml(xml: CircuitXMLDeserializer): void {
         this.flags = xml.parseIntAttr("f", this.flags);
+        const ch = xml.parseStringAttr("ch", this.channel);
+        this.channel = ch === "n" || ch === "p" ? ch : "";
         this.threshold = xml.parseDoubleAttr("vt", this.threshold);
         this.beta = xml.parseDoubleAttr("be", this.beta);
         this.lambda = xml.parseDoubleAttr("la", this.lambda);
@@ -356,7 +373,15 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         }
         if (n === 1) return new EditInfo("Threshold Voltage (Vt)", this.threshold);
         if (n === 2) return new EditInfo(EditInfo.makeLink("mosfet-beta.html", "Beta"), this.beta);
-        let idx = 3;
+        if (n === 3) {
+            const ei = new EditInfo("Channel", 0, -1, -1);
+            ei.choice = new Choice();
+            for (const [, text] of CHANNELS)
+                ei.choice.add(Locale.LS(text));
+            ei.choice.select(CHANNELS.findIndex(c => c[0] === this.channel));
+            return ei;
+        }
+        let idx = 4;
         // JFETs never show the bulk/body, so these options don't apply to jfet models
         if (!this.isJfet()) {
             if (n === idx++)
@@ -395,7 +420,8 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
         }
         if (n === 1) this.threshold = ei.value;
         if (n === 2 && ei.value > 0) this.beta = ei.value;
-        let idx = 3;
+        if (n === 3) this.channel = CHANNELS[ei.choice!.getSelectedIndex()]![0];
+        let idx = 4;
         if (!this.isJfet()) {
             if (n === idx++) {
                 const newVal = ei.checkbox!.getState();

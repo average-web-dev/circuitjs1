@@ -128,3 +128,8 @@ describe("importSpiceModels", () => {
         }
     });
 });
+
+it("knows which channel a model is for", () => {
+    for (const [line, channel] of [["NMOS(VTO=2)", "n"], ["PMOS(VTO=-2)", "p"], ["VDMOS(VTO=2)", "n"], ["VDMOS(PCHAN VTO=-2)", "p"], ["NJF(VTO=-2)", "n"], ["PJF(VTO=-2)", "p"]])
+        expect(one(".model M1 " + line).channel, line).toBe(channel);
+});

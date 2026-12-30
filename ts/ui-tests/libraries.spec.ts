@@ -64,15 +64,24 @@ test("a library can be added from a file, and again after changing it", async ({
 test("the starter library comes with the app", async ({ sim, page }) => {
     const button = dialog(page).getByRole("button", { name: "Add Starter Library" });
     await button.click();
-    await expect(status(page)).toHaveText(/^Added Starter Library 1\.0\./);
+    await expect(status(page)).toHaveText(/^Added Starter Library 1\.1\./);
     await expect(button).toBeHidden();
     await dialog(page).getByRole("button", { name: "Update" }).click();
-    await expect(status(page)).toHaveText("Starter Library 1.0 is up to date.");
+    await expect(status(page)).toHaveText("Starter Library 1.1 is up to date.");
     await dialog(page).getByRole("button", { name: "Done" }).click();
     await sim.draw("d", 96, 96, 192, 96);
     if (!await sim.dialog.isVisible())
         await sim.click(144, 96);
     await expect(sim.dialog.locator("option", { hasText: "1N5822" })).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    // MOSFET models are only offered for their kind of channel
+    for (const [key, y, yes, no] of [["N", 240, "IRLZ44N", "IRF4905"], ["P", 384, "IRF4905", "IRLZ44N"]] as const) {
+        await sim.draw(key, 96, y, 192, y);
+        await sim.dblclick(170, y);
+        await expect(sim.dialog.locator("option", { hasText: yes })).toHaveCount(1);
+        await expect(sim.dialog.locator("option", { hasText: no })).toHaveCount(0);
+        await page.keyboard.press("Escape");
+    }
 });
 
 test("a library from a server can be updated and removed", async ({ page }) => {

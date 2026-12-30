@@ -22,7 +22,7 @@
 import { Diode } from "./Diode";
 import { DiodeModel } from "./DiodeModel";
 import { Locale } from "./Locale";
-import { MosfetModel } from "./MosfetModel";
+import { MosfetModel, type Channel } from "./MosfetModel";
 
 // a datasheet value, and what the model gives for it
 export interface Check {
@@ -171,6 +171,7 @@ const volts = (v: number) => +v.toPrecision(4) + " V";
 // ---- MOSFETs
 
 export interface MosfetData {
+    channel?: Channel;
     // threshold voltage
     vth: number;
     // on resistance, at one or two gate-source voltages
@@ -204,6 +205,7 @@ export function onResistance(m: MosfetModel, vgs: number): number {
 export function mosfetFromDatasheet(d: MosfetData): Result<MosfetModel> {
     const checks: Check[] = [], notes: string[] = [];
     const m = new MosfetModel();
+    m.channel = d.channel ?? "";
     m.threshold = d.vth;
     m.showBodyDiodeSymbol = true;
 

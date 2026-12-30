@@ -162,8 +162,14 @@ export class JfetElm extends MosfetElm {
     hasSwapDS(): boolean { return true; }
 
     static lastJfetModelName: string = "default-jfet";
-    getLastModelName(): string { return JfetElm.lastJfetModelName; }
-    setLastModelName(n: string): void { JfetElm.lastJfetModelName = n; }
+    static lastPJfetModelName: string = "default-jfet";
+    getLastModelName(): string { return this.pnp === -1 ? JfetElm.lastPJfetModelName : JfetElm.lastJfetModelName; }
+    setLastModelName(n: string): void {
+        if (this.pnp === -1)
+            JfetElm.lastPJfetModelName = n;
+        else
+            JfetElm.lastJfetModelName = n;
+    }
 
     getDumpType(): number { return 'j'.charCodeAt(0); }
     isJfetElm(): boolean { return true; }

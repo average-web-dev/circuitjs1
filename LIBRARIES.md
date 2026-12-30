@@ -73,14 +73,16 @@ Values are plain numbers in SI units: `4.5e-12`, not `4.5p`.
 |---|---|---|
 | `dm` | diode, Zener, LED | `is` saturation current, `rs` series resistance, `n` emission coefficient, `bv` breakdown voltage (0 = none), `fi` forward current rating |
 | `tm` | bipolar transistor | `is` saturation current (required), `nf` `nr` emission coefficients, `bf` `br` forward and reverse beta, `vaf` `var` **1 /** Early voltage, `ikf` `ikr` **1 /** roll-off current, `ise` `ne` `isc` `nc` leakage, `cje` `vje` `mje` `cjc` `vjc` `mjc` junction capacitances, `tf` `tr` transit times |
-| `mm` | MOSFET, or JFET with `f="1"` | `vt` threshold voltage, `be` beta (A/V²), `la` lambda (1/V), `cgs` `cgd` `cds` capacitances, `rd` `rg` series resistances in the drain and gate, `dis` `dn` `dbv` saturation current, emission coefficient and breakdown voltage of the body diode, `sb` show bulk, `bd` body diode, `bt` body terminal, `dsy` digital symbol, `sbd` show body diode |
+| `mm` | MOSFET, or JFET with `f="1"` | `ch` channel it's for: `n` or `p` (both without it), `vt` threshold voltage, `be` beta (A/V²), `la` lambda (1/V), `cgs` `cgd` `cds` capacitances, `rd` `rg` series resistances in the drain and gate, `dis` `dn` `dbv` saturation current, emission coefficient and breakdown voltage of the body diode, `sb` show bulk, `bd` body diode, `bt` body terminal, `dsy` digital symbol, `sbd` show body diode |
 | `rlm` | relay | `in` inductance, `coR` coil resistance, `on` `of` on and off current, `ron` `rof` contact resistances, `sw` switching time, `po` poles, `cs` coil style |
 | `clm` | custom logic | `in` `o` inputs and outputs (comma separated), `if` info text; the rules are the element's text |
 | `plm` | pin layout of a chip | made with the pin layout editor |
 | `ccm` | subcircuit | see below |
 
 `f` holds flags, normally `0`. Whether a transistor is NPN or PNP, or a MOSFET N or P channel, is
-set by the part in the circuit and isn't part of its model. Each transistor also has its own gain
+set by the part in the circuit. A MOSFET's or JFET's model can say which of them it's for with
+`ch`, and is then only offered for those. Its values are the same for both, without minus signs.
+Each transistor also has its own gain
 (hFE). It's set to the model's `bf` when you choose the model for it, if there is one.
 
 A subcircuit (`ccm`) is `sx` by `sy` units in size. Each `ext` is a pin: its name `nm`, the node

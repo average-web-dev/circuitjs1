@@ -311,6 +311,10 @@ export function check(app: any): { problems: string[], notes: string[] } {
     const { problems, notes } = describe(app);
     if (app.elmList.length === 0)
         return { problems, notes };
+    app.elmList.forEach((e: any, i: number) => {
+        if (e.isMosfetElm?.() && !e.model.fits(e.getChannel()))
+            notes.push(`#${i} is ${e.getChannel()} channel, but its model ${e.modelName} is for ${e.model.channel} channel`);
+    });
     try {
         run(app, 200 * app.timeStep, () => {});
     } catch (e) {
@@ -357,7 +361,7 @@ export async function elements(filter: string): Promise<{ xml: string, kind: str
 
 // ---- models
 
-const modelHelp = `model mosfet NAME vth=V ron=OHM@VGS[,OHM@VGS] [gfs=S@ID] [rg=OHM]
+const modelHelp = `model mosfet NAME vth=V ron=OHM@VGS[,OHM@VGS] [channel=n|p] [gfs=S@ID] [rg=OHM]
     [qg=C@VGS qgd=C@VDS | ciss=F crss=F] [coss=F] [vsd=V@IS] [vdss=V]
 model diode NAME vf=V@I[,V@I[,V@I]] [bv=V[@I]] [kind=silicon|schottky|led|zener]
 model spice FILE
@@ -383,7 +387,7 @@ export async function model(args: string[]): Promise<{ xml: string, notes: strin
                                                   ...(r.ignored.length ? ["not simulated: " + r.ignored.join(", ")] : [])] };
     }
     const values = new Map<string, string>();
-    const known = type === "mosfet" ? "vth ron gfs rg qg qgd ciss coss crss vsd vdss" : "vf bv kind";
+    const known = type === "mosfet" ? "channel vth ron gfs rg qg qgd ciss coss crss vsd vdss" : "vf bv kind";
     for (const a of rest) {
         const [, key, value] = /^(\w+)=(.+)$/.exec(a) ?? [];
         if (!key || !known.split(" ").includes(key))
@@ -405,8 +409,11 @@ export async function model(args: string[]): Promise<{ xml: string, notes: strin
         const [gfs, qg, qgd, vsd] = [single("gfs"), single("qg"), single("qgd"), single("vsd")];
         if (!values.has("vth"))
             throw new UsageError("vth is missing\n" + modelHelp);
+        const channel = values.get("channel") ?? "";
+        if (channel !== "" && channel !== "n" && channel !== "p")
+            throw new UsageError(`unknown channel ${channel}\n${modelHelp}`);
         r = mosfetFromDatasheet({
-            vth: single("vth")[0], ron: pairs("ron").map(([r, vgs]) => ({ r, vgs })), gfs: gfs[0], gfsCurrent: gfs[1], gateResistance: single("rg")[0],
+            channel, vth: single("vth")[0], ron: pairs("ron").map(([r, vgs]) => ({ r, vgs })), gfs: gfs[0], gfsCurrent: gfs[1], gateResistance: single("rg")[0],
             qg: qg[0], qgVgs: qg[1], qgd: qgd[0], qgVds: qgd[1], ciss: single("ciss")[0], coss: single("coss")[0], crss: single("crss")[0],
             vsd: vsd[0], vsdCurrent: vsd[1], vdss: single("vdss")[0] });
     } else {

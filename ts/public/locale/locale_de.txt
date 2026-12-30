@@ -1298,6 +1298,7 @@
 "Moment of inertia (Kg.m^2)"="Trägheitsmoment (kg·m²)"
 "Mouse Wheel Sensitivity"="Mausrad-Empfindlichkeit"
 "Must restart to set language.  Restart now?"="Neustart erforderlich, um Sprache zu setzen. Jetzt neu starten?"
+"N- and P-Channel"="N- und P-Kanal"
 "N-Channel"="N-Kanal"
 "N-Channel JFET"="N-Kanal-JFET"
 "NAND gate"="NAND-Gatter"

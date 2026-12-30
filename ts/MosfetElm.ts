@@ -24,7 +24,7 @@ import { Color } from "./Color";
 import { Point } from "./Point";
 import { Polygon } from "./Polygon";
 import { Diode } from "./Diode";
-import { MosfetModel } from "./MosfetModel";
+import { MosfetModel, type Channel } from "./MosfetModel";
 import { CirSim } from "./CirSim";
 import { StringTokenizer } from "./StringTokenizer";
 import { EditInfo } from "./EditInfo";
@@ -86,7 +86,9 @@ export class MosfetElm extends CircuitElm {
     curcount_drain: number = 0;
     modelName: string;
     model: MosfetModel;
+    // the last model chosen, which new parts start with, for n and p channel
     static lastModelName: string = "default";
+    static lastPModelName: string = "default";
 
     // cached copies of the model's drawing/behavior settings, refreshed in setup().  Cached
     // (rather than read from model directly) because getPostCount() is called from the base
@@ -128,6 +130,9 @@ export class MosfetElm extends CircuitElm {
             this.noDiagonal = true;
             this.setupDiodes();
             this.modelName = this.getLastModelName();
+            // (it may have been changed to one for the other kind)
+            if (MosfetModel.registry.get(this.modelName)?.fits(this.getChannel()) === false)
+                this.modelName = MosfetModel.getDefaultModel(this.isJfet()).name;
             this.setup();
         } else {
             super(xa, ya, xbOrPnp!, yb!, f!);
@@ -151,8 +156,15 @@ export class MosfetElm extends CircuitElm {
     // which default model is used and which UI options are shown.
     isJfet(): boolean { return false; }
 
-    getLastModelName(): string { return MosfetElm.lastModelName; }
-    setLastModelName(n: string): void { MosfetElm.lastModelName = n; }
+    getChannel(): Channel { return this.pnp === -1 ? "p" : "n"; }
+
+    getLastModelName(): string { return this.pnp === -1 ? MosfetElm.lastPModelName : MosfetElm.lastModelName; }
+    setLastModelName(n: string): void {
+        if (this.pnp === -1)
+            MosfetElm.lastPModelName = n;
+        else
+            MosfetElm.lastModelName = n;
+    }
 
     // build (or find) a model matching the drawing/behavior bits from a pre-model circuit
     // file, where they were packed into the element's own flags instead of into a model.
@@ -867,7 +879,7 @@ export class MosfetElm extends CircuitElm {
     getEditInfo(n: number): EditInfo | null {
         if (n === 0) {
             const ei = new EditInfo("Model", 0, -1, -1);
-            this.models = MosfetModel.getModelList(this.isJfet());
+            this.models = MosfetModel.getModelList(this.isJfet(), this.getChannel(), this.model);
             ei.choice = new Choice();
             for (let i = 0; i !== this.models.length; i++) {
                 const mm = this.models[i];

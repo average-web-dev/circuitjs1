@@ -77,7 +77,7 @@ describe("in the simulator", () => {
             });
         if ("mosfet" in part)
             it(part.name, () => {
-                const d = part.mosfet, p = /^(AO3401A|IRF9540N|IRF4905)$/.test(part.name), s = p ? -1 : 1;
+                const d = part.mosfet, p = d.channel === "p", s = p ? -1 : 1;
                 const elm = `<f x="0 0 96 0" f="${p ? 1 : 0}" mo="${part.name}"/>`;
                 // (the second terminal is the source, but for p channel, it's the drain)
                 const pins = ([g, a, b]: string[]) => p ? [g, b, a] : [g, a, b];

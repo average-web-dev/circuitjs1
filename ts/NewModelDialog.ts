@@ -22,7 +22,7 @@ import { Dialog } from "./Dialog";
 import { DiodeModel } from "./DiodeModel";
 import { CircuitElm } from "./CircuitElm";
 import { Locale } from "./Locale";
-import { MosfetModel } from "./MosfetModel";
+import { MosfetModel, type Channel } from "./MosfetModel";
 import type { ModelRegistry } from "./ModelRegistry";
 import { importSpiceModels } from "./SpiceModelImport";
 import { TransistorModel } from "./TransistorModel";
@@ -72,6 +72,7 @@ export class NewModelDialog extends Dialog {
     private kind: Kind = "mosfet";
     private kindSelect: HTMLSelectElement;
     private diodeKind: HTMLSelectElement;
+    private channel: HTMLSelectElement;
     private nameInput: HTMLInputElement;
     private spiceText: HTMLTextAreaElement;
     private keep: HTMLInputElement;
@@ -93,6 +94,7 @@ export class NewModelDialog extends Dialog {
         this.kindSelect = this.select(top, "Kind", [["mosfet", "MOSFET"], ["diode", "Diode"], ["spice", "SPICE .model lines"]]);
         this.kindSelect.onchange = () => { this.setKind(this.kindSelect.value as Kind); };
         this.diodeKind = this.select(this.section(["diode"], top), "Type", DIODE_KINDS);
+        this.channel = this.select(this.section(["mosfet"], top), "Channel", [["n", "N-Channel"], ["p", "P-Channel"]]);
         const nameLabel = this.add(this.section(["mosfet", "diode"], top), "label", "", Locale.LS("Model Name"));
         this.nameInput = this.add(nameLabel, "input", "");
         this.nameInput.type = "text";
@@ -241,7 +243,7 @@ export class NewModelDialog extends Dialog {
             return null;
         const v = (id: string) => this.value(id);
         return mosfetFromDatasheet({
-            vth: v("vth"), ron: [{ r: v("ron1"), vgs: v("vgs1") }, { r: v("ron2"), vgs: v("vgs2") }],
+            channel: this.channel.value as Channel, vth: v("vth"), ron: [{ r: v("ron1"), vgs: v("vgs1") }, { r: v("ron2"), vgs: v("vgs2") }],
             gfs: v("gfs"), gfsCurrent: v("gfsI"), gateResistance: v("rg"),
             ciss: v("ciss"), coss: v("coss"), crss: v("crss"),
             qg: v("qg"), qgVgs: v("qgVgs"), qgd: v("qgd"), qgVds: v("qgVds"),
