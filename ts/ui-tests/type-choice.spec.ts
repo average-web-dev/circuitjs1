@@ -10,7 +10,7 @@ test("a diode becomes another kind, in the same place and scope", async ({ sim, 
     await sim.contextMenu(120, 96, "View in New Scope");
     await sim.dblclick(120, 96);
     const type = sim.dialog.locator("select").first();
-    for (const [label, cls, model] of [["Schottky diode", "SchottkyElm", "BAT85"], ["Zener diode", "ZenerElm", "default-zener"],
+    for (const [label, cls, model] of [["Schottky diode", "SchottkyElm", "default-schottky"], ["Zener diode", "ZenerElm", "default-zener"],
                                        ["LED", "LEDElm", "default-led"], ["Diode", "DiodeElm", "default"], ["LED", "LEDElm", "default-led"]] as const) {
         // (the LED's colors come first in its editor, but they aren't choices)
         await type.selectOption({ label });
