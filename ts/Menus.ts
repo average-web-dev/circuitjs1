@@ -644,6 +644,7 @@ export class Menus {
         const toolsMenu = new Menu(this.app);
         toolsMenu.addCommand(Locale.LS("Convert Wires to Routed Wires"), "tools", "convertWires");
         toolsMenu.addCommand(Locale.LS("Subcircuit/Model Manager..."),      "tools", "modelmanager");
+        toolsMenu.addCommand(Locale.LS("Component Libraries..."),           "tools", "libraries");
         toolsMenu.addMenuItem(this.duplicateMultipleItem, Locale.LS("Duplicate Multiple..."), "tools", "duplicateMultiple");
         // if (TestCreator.enabled) toolsMenu.addCommand(Locale.LS("Create Test"), "tools", "createTest");
 

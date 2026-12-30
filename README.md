@@ -40,6 +40,12 @@ phone on the same network, `npm run dev -- --host` and open the address it print
 How it's built is described in [ts/mobile/README.md](ts/mobile/README.md). Like the rest of
 CircuitJS1, it is licensed under the GNU GPL, version 2 or later.
 
+## Component libraries
+
+Files of models (diodes, transistors, MOSFETs, subcircuits, ...) can be added by URL or data: URL
+with Tools > Component Libraries..., and are then available in every circuit. See
+[LIBRARIES.md](LIBRARIES.md) for how to use them and their format.
+
 ## Building the web application
 
 The web application is written in TypeScript and built with [Vite](https://vitejs.dev/). You'll need [Node.js](https://nodejs.org/) (which includes npm) — no Java, GWT, or Eclipse required.

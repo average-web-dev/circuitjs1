@@ -132,6 +132,10 @@ export class CommandManager {
             CirSim.dialogShowing = new (window as any).ModelManagerDialog(this.app);
             CirSim.dialogShowing.show();
         }
+        if (item == "libraries") {
+            CirSim.dialogShowing = new (window as any).ComponentLibrariesDialog();
+            CirSim.dialogShowing.show();
+        }
         // "search" (Edit menu / toolbar) and "commandpalette" (double-tap Shift, / shortcut,
         // or the palette itself) both open the same command palette.
         if (item == "search" || item == "commandpalette") {

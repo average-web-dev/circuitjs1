@@ -19,6 +19,7 @@
 
 import { Dialog } from "./Dialog";
 import { CirSim } from "./CirSim";
+import { ComponentLibraries } from "./ComponentLibraries";
 import { ExportAsLocalFileDialog } from "./ExportAsLocalFileDialog";
 import { Locale } from "./Locale";
 import type { ModelScope } from "./ModelRegistry";
@@ -121,7 +122,8 @@ export class ModelManagerDialog extends Dialog {
             let text = tm.model.name + " (";
             if (!filter)
                 text += Locale.LS(typeName(tm)) + ", ";
-            text += Locale.LS(tm.type.registry.scope(tm.model));
+            const lib = ComponentLibraries.libraryOf(tm.model);
+            text += lib ? Locale.LSF("from library %1", lib.name) : Locale.LS(tm.type.registry.scope(tm.model));
             if (tm.type.registry.isShadowed(tm.model))
                 text += ", " + Locale.LS("hidden by local");
             const users = modelUsers(tm.model);
