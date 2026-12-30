@@ -19,6 +19,7 @@
 
 import type { Editable } from "./Editable";
 import { EditInfo } from "./EditInfo";
+import { Choice } from "./Choice";
 import { StringTokenizer } from "./StringTokenizer";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { CircuitElm } from "./CircuitElm";
@@ -29,6 +30,11 @@ import { CirSim } from "./CirSim";
 import { Locale } from "./Locale";
 import { parseIntStrict, parseFloatStrict } from "./NumberParse";
 
+// what a model is for.  "" is for both, like the built-in models
+export type TransistorType = "" | "npn" | "pnp";
+
+const TYPES: [TransistorType, string][] = [["", "NPN and PNP"], ["npn", "NPN"], ["pnp", "PNP"]];
+
 export class TransistorModel implements Editable, Comparable<TransistorModel> {
 
     static readonly registry = new ModelRegistry<TransistorModel>(
@@ -37,6 +43,7 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
     flags: number = 0;
     name: string;
     description: string | null = null;
+    type: TransistorType = "";
     satCur: number;
     invRollOffF: number = 0;
     BEleakCur: number = 0;
@@ -112,6 +119,7 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
             // copy constructor
             const copy = dOrCopy;
             this.flags = copy.flags;
+            this.type = copy.type;
             this.satCur = copy.satCur;
             this.invRollOffF = copy.invRollOffF;
             this.BEleakCur = copy.BEleakCur;
@@ -153,6 +161,9 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
             this.updateModel();
         }
     }
+
+    // can a transistor of this type use it?
+    fits(type: TransistorType): boolean { return this.type === "" || this.type === type; }
 
     static getModelWithName(name: string): TransistorModel {
         let lm = TransistorModel.registry.get(name);
@@ -218,10 +229,12 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
         return TransistorModel.getModelWithName("default");
     }
 
-    static getModelList(): TransistorModel[] {
+    // the models for a type of transistor.  current is the one that's used now, and is always
+    // there: circuits may use a model for the other type
+    static getModelList(type: TransistorType, current?: TransistorModel): TransistorModel[] {
         const vector: TransistorModel[] = [];
         for (const tm of TransistorModel.registry.models()) {
-            if (tm.internal)
+            if (tm.internal || !(tm.fits(type) || tm === current))
                 continue;
             if (!vector.includes(tm))
                 vector.push(tm);
@@ -294,6 +307,15 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
             ei.text = this.name == null ? "" : this.name;
             return ei;
         }
+        if (n === 1) {
+            const ei = new EditInfo("Type", 0, -1, -1);
+            ei.choice = new Choice();
+            for (const [, text] of TYPES)
+                ei.choice.add(Locale.LS(text));
+            ei.choice.select(TYPES.findIndex(t => t[0] === this.type));
+            return ei;
+        }
+        n--;
         if (n === 1) return new EditInfo("Transport Saturation Current (IS)", this.satCur);
         if (n === 2) return new EditInfo("Reverse Beta (BR)", this.betaR);
         if (n === 3) return new EditInfo("Forward Early Voltage (VAF)", 1/this.invEarlyVoltF);
@@ -322,6 +344,8 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
         if (n === 0) {
             TransistorModel.registry.rename(this, ei.textf.value);
         }
+        if (n === 1) this.type = TYPES[ei.choice!.getSelectedIndex()]![0];
+        n--;
         if (n === 1) this.satCur = ei.value;
         if (n === 2) this.betaR = ei.value;
         if (n === 3) this.invEarlyVoltF = 1/ei.value;
@@ -371,6 +395,8 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
         const elem = doc.createElement("tm");
         CircuitXMLSerializer.dumpAttr(elem, "nm", this.name);
         CircuitXMLSerializer.dumpAttr(elem, "f", this.flags);
+        if (this.type !== "")
+            CircuitXMLSerializer.dumpAttr(elem, "ty", this.type);
         CircuitXMLSerializer.dumpAttr(elem, "is", this.satCur);
         CircuitXMLSerializer.dumpAttr(elem, "ikf", this.invRollOffF);
         CircuitXMLSerializer.dumpAttr(elem, "ise", this.BEleakCur);
@@ -411,6 +437,8 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
 
     undumpXml(xml: CircuitXMLDeserializer): void {
         this.flags = xml.parseIntAttr("f", this.flags);
+        const ty = xml.parseStringAttr("ty", this.type);
+        this.type = TYPES.find(t => t[0] === ty)?.[0] ?? "";
         this.satCur = xml.parseDoubleAttr("is", this.satCur);
         this.invRollOffF = xml.parseDoubleAttr("ikf", this.invRollOffF);
         this.BEleakCur = xml.parseDoubleAttr("ise", this.BEleakCur);

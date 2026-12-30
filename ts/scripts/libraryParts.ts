@@ -5,6 +5,7 @@
 import type { DiodeData, MosfetData } from "../DatasheetModels";
 
 export interface BipolarData {
+    type: "npn" | "pnp";
     // DC current gain
     hfe: number;
     // base-emitter voltage, and the collector current it's at
@@ -86,13 +87,13 @@ const PARTS: Part[] = [
 
     // ---- bipolar transistors
     { name: "BC547B", source: "onsemi BC550/D, Rev. 6", note: "hFE is the middle of 200 to 450.",
-      bipolar: { hfe: 325, vbe: .66, ic: .002, ft: 300e6, ftCurrent: .01, cib: { c: 9e-12, v: .5 }, cob: { c: 3.5e-12, v: 10 } } },
+      bipolar: { type: "npn", hfe: 325, vbe: .66, ic: .002, ft: 300e6, ftCurrent: .01, cib: { c: 9e-12, v: .5 }, cob: { c: 3.5e-12, v: 10 } } },
     { name: "BC557B", source: "onsemi BC556B/D, Rev. 3", note: "The datasheet has no input capacitance.",
-      bipolar: { hfe: 290, vbe: .62, ic: .002, ft: 320e6, ftCurrent: .01, cob: { c: 3e-12, v: 10 } } },
+      bipolar: { type: "pnp", hfe: 290, vbe: .62, ic: .002, ft: 320e6, ftCurrent: .01, cob: { c: 3e-12, v: 10 } } },
     { name: "2N3904", source: "onsemi 2N3903/D, Rev. 9", note: "Middle of the range for hFE and VBE, maximum capacitances, minimum fT.",
-      bipolar: { hfe: 200, vbe: .75, ic: .01, ft: 300e6, ftCurrent: .01, cib: { c: 8e-12, v: .5 }, cob: { c: 4e-12, v: 5 } } },
+      bipolar: { type: "npn", hfe: 200, vbe: .75, ic: .01, ft: 300e6, ftCurrent: .01, cib: { c: 8e-12, v: .5 }, cob: { c: 4e-12, v: 5 } } },
     { name: "2N3906", source: "onsemi 2N3906, Rev. 1.2.2", note: "Middle of the range for hFE and VBE, maximum capacitances, minimum fT.",
-      bipolar: { hfe: 200, vbe: .75, ic: .01, ft: 250e6, ftCurrent: .01, cib: { c: 10e-12, v: .5 }, cob: { c: 4.5e-12, v: 5 } } },
+      bipolar: { type: "pnp", hfe: 200, vbe: .75, ic: .01, ft: 250e6, ftCurrent: .01, cib: { c: 10e-12, v: .5 }, cob: { c: 4.5e-12, v: 5 } } },
 ];
 
 export interface LibrarySource { file: string; manifest?: string; name: string; version: string; parts: Part[]; }
@@ -106,7 +107,7 @@ const pick = (names: string) => names.split(" ").map(n => {
 
 // (raise the version when a library changes, so Update notices)
 export const LIBRARIES: LibrarySource[] = [
-    { file: "ts/public/libraries/starter.xml", manifest: "ts/public/libraries/starter.json", name: "Starter Library", version: "1.1",
+    { file: "ts/public/libraries/starter.xml", manifest: "ts/public/libraries/starter.json", name: "Starter Library", version: "1.2",
       parts: pick("1N4007 UF4007 1N5817 1N5819 1N5822 BAT54 BZX79-C3V3 BZX79-C5V1 BZX79-C12 BZX79-C15 " +
                   "2N7000 2N7002 AO3400A IRFZ44N IRLZ44N IRF540N IRLB8721 AO3401A IRF9540N IRF4905 BC547B BC557B 2N3904 2N3906") },
 ];

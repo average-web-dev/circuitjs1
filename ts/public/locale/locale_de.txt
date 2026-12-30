@@ -553,6 +553,7 @@
 "NMOS Inverter"="NMOS-Inverter"
 "NMOS Inverter 2"="NMOS-Inverter 2"
 "NMOS NAND"="NMOS-Nicht-UND (NAND)"
+"NPN and PNP"="NPN und PNP"
 "NPN Transistor"="npn-Transistor"
 "Negative Impedance Converter"="Negativer Impedanzwandler"
 "No path for current source!"="Kein Pfad für Stromquelle!"

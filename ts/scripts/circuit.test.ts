@@ -50,6 +50,10 @@ suite("circuit tool", () => {
         const fet = (f: number) => circuit(`<mm nm="PM" f="0" ch="p" vt="2" be="1" sb="1" bd="1"/><f x="0 0 96 0" f="${f}" mo="PM"/><g x="0 0 0 32" f="0"/>`);
         expect(check(await open(fet(0))).notes.join("\n")).toMatch("#0 is n channel, but its model PM is for p channel");
         expect(check(await open(fet(1))).notes.join()).not.toMatch(/channel/);
+        const models = `<tm nm="PQ" f="0" ty="pnp" is="1e-14"/><dm nm="LD" f="0" ty="led" is="1e-14" rs="0" n="2" bv="0"/>`;
+        const typed = check(await open(circuit(`${models}<t x="0 0 96 0" f="0" pn="1" be="100" mo="PQ"/><d x="0 0 0 96" f="2" mo="LD"/>`))).notes.join("\n");
+        expect(typed).toMatch("#0 is NPN, but its model PQ is for PNP");
+        expect(typed).toMatch("#1 (diode) has the model LD, which is for another type: led");
     });
 
     it("reports a simulation that fails", async () => {

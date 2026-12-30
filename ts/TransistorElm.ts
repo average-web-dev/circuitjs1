@@ -18,7 +18,7 @@
 */
 
 import { CircuitElm } from "./CircuitElm";
-import { TransistorModel } from "./TransistorModel";
+import { TransistorModel, type TransistorType } from "./TransistorModel";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { Graphics } from "./Graphics";
 import { Point } from "./Point";
@@ -94,6 +94,8 @@ export class TransistorElm extends CircuitElm {
         this.noDiagonal = true;
         this.chargeValid = false;   // the model may have changed
     }
+
+    getType(): TransistorType { return this.pnp === -1 ? "pnp" : "npn"; }
 
     // take over the model's beta, if it has one, when it's chosen for this transistor
     private useModelBeta(): void {
@@ -696,7 +698,7 @@ export class TransistorElm extends CircuitElm {
             return EditInfo.createCheckbox("Draw Circle", this.hasCircle());
         if (n === 3) {
             const ei = new EditInfo("Model", 0, -1, -1);
-            this.models = TransistorModel.getModelList();
+            this.models = TransistorModel.getModelList(this.getType(), this.model);
             ei.choice = new Choice();
             for (let i = 0; i !== this.models.length; i++) {
                 const dm = this.models[i];

@@ -20,7 +20,7 @@
 import { CircuitElm } from "./CircuitElm";
 import { CirSim } from "./CirSim";
 import { Diode } from "./Diode";
-import { DiodeModel } from "./DiodeModel";
+import { DiodeModel, type DiodeType } from "./DiodeModel";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { Graphics } from "./Graphics";
 import { Point } from "./Point";
@@ -197,7 +197,7 @@ export class DiodeElm extends CircuitElm {
     getEditInfo(n: number): EditInfo | null {
         if (n === 0) {
             const ei = new EditInfo("Model", 0, -1, -1);
-            this.models = DiodeModel.getModelList(this.isZenerElm());
+            this.models = DiodeModel.getModelList(this.getTypes(), this.model);
             ei.choice = new Choice();
             for (let i = 0; i !== this.models.length; i++) {
                 const dm = this.models[i];
@@ -272,6 +272,9 @@ export class DiodeElm extends CircuitElm {
     }
 
     isZenerElm(): boolean { return false; }
+
+    // the types of models it's offered
+    getTypes(): DiodeType[] { return ["silicon", "schottky"]; }
 
     getShortcut(): number { return 'd'.charCodeAt(0); }
 

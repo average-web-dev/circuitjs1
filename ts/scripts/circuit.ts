@@ -20,6 +20,8 @@ import { CirSim } from "../CirSim";
 import { CircuitElm } from "../CircuitElm";
 import { CircuitXMLSerializer } from "../CircuitXMLSerializer";
 import { ElementFactory } from "../ElementFactory";
+import { DiodeElm } from "../DiodeElm";
+import { TransistorElm } from "../TransistorElm";
 import { DatasheetError, diodeFromDatasheet, mosfetFromDatasheet, type DiodeKind } from "../DatasheetModels";
 import { SimulationManager } from "../SimulationManager";
 import { exportSpiceNetlist } from "../SpiceExporter";
@@ -314,6 +316,11 @@ export function check(app: any): { problems: string[], notes: string[] } {
     app.elmList.forEach((e: any, i: number) => {
         if (e.isMosfetElm?.() && !e.model.fits(e.getChannel()))
             notes.push(`#${i} is ${e.getChannel()} channel, but its model ${e.modelName} is for ${e.model.channel} channel`);
+        if (e instanceof TransistorElm && !e.model.fits(e.getType()))
+            notes.push(`#${i} is ${e.getType().toUpperCase()}, but its model ${e.modelName} is for ${e.model.type.toUpperCase()}`);
+        // (one for all types without a breakdown voltage is just never offered for a Zener diode)
+        if (e instanceof DiodeElm && e.model.type !== "" && !e.model.fits(e.getTypes()))
+            notes.push(`#${i} (${e.getElmType()}) has the model ${e.modelName}, which is for another type: ${e.model.type}`);
     });
     try {
         run(app, 200 * app.timeStep, () => {});

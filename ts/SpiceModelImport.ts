@@ -21,7 +21,7 @@
 // and reported.  .subckt definitions can't be read, and neither can the models inside them,
 // which are only parts of the whole.
 
-import { DiodeModel } from "./DiodeModel";
+import { DiodeModel, type DiodeType } from "./DiodeModel";
 import { Locale } from "./Locale";
 import { MosfetModel } from "./MosfetModel";
 import { TransistorModel } from "./TransistorModel";
@@ -39,10 +39,11 @@ interface Card {
     kind: string;                   // in capitals, as the parameters' names are
     params: Map<string, number>;    // NaN for expressions
     flags: Set<string>;
+    type?: string;                  // LTspice's "type=Schottky"
 }
 
 // parameters that don't matter: ratings and other information, noise and temperature
-const HARMLESS = new Set(("LEVEL TNOM T_MEASURED T_ABS TREF XTI EG KF AF FC XTB PTF NK MFG TYPE VPK IAVE IRMS VCEO ICRATING " +
+const HARMLESS = new Set(("LEVEL TNOM T_MEASURED T_ABS TREF XTI EG KF AF FC XTB PTF NK MFG VPK IAVE IRMS VCEO ICRATING " +
     "VDS RON QG IPK VREV MFGR VERSION TRS1 TRS2 TBV1 TBV2 TIKF TRE1 TRE2 TRB1 TRB2 TRC1 TRC2 TRM1 TRM2 VTOTC BETATCE").split(" "));
 
 // a SPICE number: a scale factor may follow, and then a unit, which is ignored
@@ -82,13 +83,15 @@ function parseCard(line: string, cards: Map<string, Card>): Card | null {
         return null;
     const base = m[2] ? cards.get(m[2].toUpperCase()) : undefined;
     const kind = (m[3] ?? base?.kind ?? "").toUpperCase();
-    const card: Card = { name: m[1]!, kind, params: new Map(base?.params), flags: new Set(base?.flags) };
+    const card: Card = { name: m[1]!, kind, params: new Map(base?.params), flags: new Set(base?.flags), type: base?.type };
     const body = m[4]!.replace(/\{([^}]*)\}|'([^']*)'|"([^"]*)"/g, (_, a, b, c) => (a ?? b ?? c).replace(/\s+/g, "") || "?")
         .replace(/\s*=\s*/g, "=");
     // (parentheses around the parameters are optional, and not always closed)
     for (const token of body.split(/[\s,()]+/)) {
         const eq = token.indexOf("=");
-        if (eq > 0)
+        if (eq > 0 && token.slice(0, eq).toUpperCase() === "TYPE")
+            card.type = token.slice(eq + 1);
+        else if (eq > 0)
             card.params.set(token.slice(0, eq).toUpperCase(), parseSpiceNumber(token.slice(eq + 1)));
         else if (token)
             card.flags.add(token.toUpperCase());
@@ -144,7 +147,13 @@ export function averageVdmosCgd(min: number, max: number, a: number, v: number):
     return y - s * (Math.atan(x) - Math.log(1 + x * x) / (2 * x));
 }
 
-function makeDiode(p: Params): DiodeModel | string {
+// which type of diode LTspice's "type" is
+function diodeType(type: string | undefined): DiodeType {
+    const t = (type ?? "").toLowerCase();
+    return t.includes("schottky") ? "schottky" : t.includes("zener") || t === "tvs" ? "zener" : t === "led" ? "led" : t === "silicon" ? "silicon" : "";
+}
+
+function makeDiode(p: Params, card: Card): DiodeModel | string {
     if (p.has("VFWD") || (p.has("RON") && !p.has("IS")))
         return "RON/VFWD";
     const is = p.get("IS JS", 1e-14), n = p.get("N", 1);
@@ -155,10 +164,10 @@ function makeDiode(p: Params): DiodeModel | string {
     const ibv = Math.abs(p.get("IBV", 0));
     if (bv > 0 && ibv > 0)
         bv += DiodeModel.vt * Math.log(.005 / ibv);
-    return new DiodeModel(is, Math.max(p.get("RS", 0), 0), n, Math.max(bv, 0), null);
+    return new DiodeModel(is, Math.max(p.get("RS", 0), 0), n, Math.max(bv, 0), null).setType(diodeType(card.type));
 }
 
-function makeBjt(p: Params): TransistorModel | string {
+function makeBjt(p: Params, pnp: boolean): TransistorModel | string {
     if (p.get("LEVEL", 1) !== 1)
         return "LEVEL";
     const is = p.get("IS", 1e-16);
@@ -166,6 +175,7 @@ function makeBjt(p: Params): TransistorModel | string {
         return "IS";
     const m = new TransistorModel("", is);
     m.description = null;
+    m.type = pnp ? "pnp" : "npn";
     m.betaF = p.get("BF", 100);
     m.betaR = p.get("BR", 1);
     m.emissionCoeffF = p.get("NF", 1);
@@ -277,8 +287,8 @@ export function importSpiceModels(text: string): SpiceImport {
     const ignored = new Set<string>();
     for (const card of cards.values()) {
         const p = new Params(card), k = card.kind;
-        const m = k === "D" ? makeDiode(p)
-            : k === "NPN" || k === "PNP" ? makeBjt(p)
+        const m = k === "D" ? makeDiode(p, card)
+            : k === "NPN" || k === "PNP" ? makeBjt(p, k === "PNP")
             : k === "NMOS" || k === "PMOS" ? makeMosfet(p, k === "PMOS")
             : k === "VDMOS" ? makeVdmos(p, card)
             : k === "NJF" || k === "PJF" ? makeJfet(p, k === "PJF")

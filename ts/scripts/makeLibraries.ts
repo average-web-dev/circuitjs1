@@ -19,6 +19,7 @@ const VT = DiodeModel.vt;
 // directly, unlike for the others
 export function bipolarFromDatasheet(d: BipolarData): TransistorModel {
     const m = new TransistorModel("", d.ic * Math.exp(-d.vbe / VT));
+    m.type = d.type;
     m.betaF = d.hfe;
     // the junction capacitances at 0 V, from those at a reverse voltage
     const atZero = ({ c, v }: { c: number, v: number }) => c * Math.pow(1 + v / m.junctionPotBE, m.junctionExpBE);
@@ -44,7 +45,7 @@ export function libraryText(lib: LibrarySource): string {
         const elem = doc.documentElement.firstElementChild ?? doc.documentElement.children[0]!;
         // (6 digits are plenty, and don't depend on the computer)
         for (const a of Array.from(elem.attributes))
-            if (a.name !== "nm" && /[.e]/.test(a.value))
+            if (a.name !== "nm" && /[.e]/.test(a.value) && Number.isFinite(+a.value))
                 elem.setAttribute(a.name, String(+Number(a.value).toPrecision(6)));
         lines.push(`  <!-- ${part.source}.${part.note ? " " + part.note : ""} -->`, "  " + new XMLSerializer().serializeToString(elem));
     }

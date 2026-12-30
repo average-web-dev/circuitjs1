@@ -62,6 +62,10 @@ describe("the library files", () => {
                 expect(parseManifest(manifest, "https://a.example/libraries/starter.json")?.url).toBe("https://a.example/libraries/starter.xml");
             }
             expect([...text.matchAll(/<\w+ nm="([^"]+)"/g)].map(m => m[1])).toEqual(lib.parts.map(p => p.name));
+            // each says what type it's for, and nothing went wrong with the numbers
+            const types = [...text.matchAll(/<\w+ nm="[^"]+" f="0" (?:ty|ch)="(\w+)"/g)].map(m => m[1]);
+            expect(types).toEqual(lib.parts.map(p => "diode" in p ? p.diode.kind : "mosfet" in p ? p.mosfet.channel : p.bipolar.type));
+            expect(text).not.toMatch(/"(NaN|undefined|-?Infinity)"/);
         });
 });
 
@@ -108,7 +112,7 @@ describe("in the simulator", () => {
             });
         if ("bipolar" in part)
             it(part.name, () => {
-                const d = part.bipolar, s = part.name === "BC557B" || part.name === "2N3906" ? -1 : 1;
+                const d = part.bipolar, s = d.type === "pnp" ? -1 : 1;
                 const elm = `<t x="0 0 96 0" f="0" pn="${s}" be="${d.hfe}" mo="${part.name}"/>`;
                 const [ic, ib] = run(part, elm, ([b, c, e]) => rail(b!, s * d.vbe, `ir="1"`) + rail(c!, s * 5, `ir="100"`) + ground(e!), 1e-10, 4000, e => [e.ic, e.ib]).pop()!;
                 expect(Math.abs(ic!) / d.ic).toBeCloseTo(1, 1);

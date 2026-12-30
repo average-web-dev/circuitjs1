@@ -19,6 +19,7 @@
 
 import type { Editable } from "./Editable";
 import { EditInfo } from "./EditInfo";
+import { Choice } from "./Choice";
 import { StringTokenizer } from "./StringTokenizer";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { CircuitElm } from "./CircuitElm";
@@ -29,6 +30,11 @@ import { CirSim } from "./CirSim";
 import { Locale } from "./Locale";
 import { parseIntStrict, parseFloatStrict } from "./NumberParse";
 
+// what a model is for.  "" is for all kinds of diodes, like the default model
+export type DiodeType = "" | "silicon" | "schottky" | "led" | "zener";
+
+const TYPES: [DiodeType, string][] = [["", "All Types"], ["silicon", "Silicon"], ["schottky", "Schottky"], ["led", "LED"], ["zener", "Zener"]];
+
 export class DiodeModel implements Editable, Comparable<DiodeModel> {
 
     static readonly registry = new ModelRegistry<DiodeModel>(
@@ -37,6 +43,7 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
     flags: number = 0;
     name: string;
     description: string | null;
+    type: DiodeType = "";
     saturationCurrent: number;
     seriesResistance: number;
     emissionCoefficient: number;
@@ -77,6 +84,7 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
             // copy constructor
             const copy = scOrCopy;
             this.flags = copy.flags;
+            this.type = copy.type;
             this.saturationCurrent = copy.saturationCurrent;
             this.seriesResistance = copy.seriesResistance;
             this.emissionCoefficient = copy.emissionCoefficient;
@@ -123,30 +131,30 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
     private static createModelMap(): void {
         DiodeModel.addDefaultModel("spice-default", new DiodeModel(1e-14, 0, 1, 0, null));
         DiodeModel.addDefaultModel("default", new DiodeModel(1.7143528192808883e-7, 0, 2, 0, null));
-        DiodeModel.addDefaultModel("default-zener", new DiodeModel(1.7143528192808883e-7, 0, 2, 5.6, null));
+        DiodeModel.addDefaultModel("default-zener", new DiodeModel(1.7143528192808883e-7, 0, 2, 5.6, null).setType("zener"));
 
         // old default LED with saturation current that is way too small (causes numerical errors)
-        DiodeModel.addDefaultModel("old-default-led", new DiodeModel(2.2349907006671927e-18, 0, 2, 0, null).setInternal());
+        DiodeModel.addDefaultModel("old-default-led", new DiodeModel(2.2349907006671927e-18, 0, 2, 0, null).setType("led").setInternal());
 
         // default for newly created LEDs, https://www.diyaudio.com/forums/software-tools/25884-spice-models-led.html
-        DiodeModel.addDefaultModel("default-led", new DiodeModel(93.2e-12, .042, 3.73, 0, null));
+        DiodeModel.addDefaultModel("default-led", new DiodeModel(93.2e-12, .042, 3.73, 0, null).setType("led"));
 
-        DiodeModel.addDefaultModel("default-optocoupler-led", new DiodeModel(1.714e-7, 0., 4.077, 0., null));
+        DiodeModel.addDefaultModel("default-optocoupler-led", new DiodeModel(1.714e-7, 0., 4.077, 0., null).setType("led"));
 
         // https://www.allaboutcircuits.com/textbook/semiconductors/chpt-3/spice-models/
-        DiodeModel.addDefaultModel("1N5711", new DiodeModel(315e-9, 2.8, 2.03, 70, "Schottky"));
-        DiodeModel.addDefaultModel("1N5712", new DiodeModel(680e-12, 12, 1.003, 20, "Schottky"));
+        DiodeModel.addDefaultModel("1N5711", new DiodeModel(315e-9, 2.8, 2.03, 70, "Schottky").setType("schottky"));
+        DiodeModel.addDefaultModel("1N5712", new DiodeModel(680e-12, 12, 1.003, 20, "Schottky").setType("schottky"));
 
         // https://github.com/peteut/spice-models/blob/master/nxp/sbd/sbd.txt
-        DiodeModel.addDefaultModel("BAT85", new DiodeModel(2.076e-7, 2.326, 1.023, 33, "Schottky"));
+        DiodeModel.addDefaultModel("BAT85", new DiodeModel(2.076e-7, 2.326, 1.023, 33, "Schottky").setType("schottky"));
 
         // model is inaccurate
         DiodeModel.addDefaultModel("1N34", new DiodeModel(200e-12, 84e-3, 2.19, 60, "germanium").setInternal());
 
-        DiodeModel.addDefaultModel("1N4004", new DiodeModel(18.8e-9, 28.6e-3, 2, 400, "general purpose"));
+        DiodeModel.addDefaultModel("1N4004", new DiodeModel(18.8e-9, 28.6e-3, 2, 400, "general purpose").setType("silicon"));
 
         // http://users.skynet.be/hugocoolens/spice/diodes/1n4148.htm
-        DiodeModel.addDefaultModel("1N4148", new DiodeModel(4.352e-9, .6458, 1.906, 75, "switching"));
+        DiodeModel.addDefaultModel("1N4148", new DiodeModel(4.352e-9, .6458, 1.906, 75, "switching").setType("silicon"));
         DiodeModel.addDefaultModel("x2n2646-emitter", new DiodeModel(2.13e-11, 0, 1.8, 0, null).setInternal());
 
         // for TL431
@@ -160,6 +168,17 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
         dm.readOnly = dm.builtIn = true;
         dm.name = name;
         DiodeModel.registry.setGlobal(dm);
+    }
+
+    setType(type: DiodeType): DiodeModel {
+        this.type = type;
+        return this;
+    }
+
+    // can a part for these types use it?  Of those for all types, only the ones that break down
+    // are for Zener diodes
+    fits(types: DiodeType[]): boolean {
+        return this.type === "" ? this.breakdownVoltage !== 0 || !types.includes("zener") : types.includes(this.type);
     }
 
     setInternal(): DiodeModel {
@@ -207,12 +226,12 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
         DiodeModel.registry.makeGlobal(dm);
     }
 
-    static getModelList(zener: boolean): DiodeModel[] {
+    // the models for some types of diode.  current is the one that's used now, and is always
+    // there: circuits may use a model for another type
+    static getModelList(types: DiodeType[], current?: DiodeModel): DiodeModel[] {
         const vector: DiodeModel[] = [];
         for (const dm of DiodeModel.registry.models()) {
-            if (dm.internal)
-                continue;
-            if (zener && dm.breakdownVoltage === 0)
+            if (dm.internal || !(dm.fits(types) || dm === current))
                 continue;
             if (!vector.includes(dm))
                 vector.push(dm);
@@ -226,8 +245,9 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
     }
 
     getDescription(): string {
+        // (ordinary diodes and Schottky diodes are in the same list)
         if (this.description == null)
-            return this.name;
+            return this.name + (this.type === "schottky" ? " (" + Locale.LS("Schottky") + ")" : "");
         return this.name + " (" + Locale.LS(this.description) + ")";
     }
 
@@ -259,6 +279,8 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
 
     undumpXml(xml: CircuitXMLDeserializer): void {
         this.flags = xml.parseIntAttr("f", this.flags);
+        const ty = xml.parseStringAttr("ty", this.type);
+        this.type = TYPES.find(t => t[0] === ty)?.[0] ?? "";
         this.saturationCurrent = xml.parseDoubleAttr("is", this.saturationCurrent);
         this.seriesResistance = xml.parseDoubleAttr("rs", this.seriesResistance);
         this.emissionCoefficient = xml.parseDoubleAttr("n", this.emissionCoefficient);
@@ -290,6 +312,14 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
         }
         if (n === 4)
             return new EditInfo("Breakdown Voltage", this.breakdownVoltage, -1, -1);
+        if (n === 5) {
+            const ei = new EditInfo("Type", 0, -1, -1);
+            ei.choice = new Choice();
+            for (const [, text] of TYPES)
+                ei.choice.add(Locale.LS(text));
+            ei.choice.select(TYPES.findIndex(t => t[0] === this.type));
+            return ei;
+        }
         return null;
     }
 
@@ -313,6 +343,8 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
         }
         if (n === 4)
             this.breakdownVoltage = Math.abs(ei.value);
+        if (n === 5)
+            this.type = TYPES[ei.choice!.getSelectedIndex()]![0];
         DiodeModel.registry.resave(this);
         this.updateModel();
         CircuitElm.app.updateModels();
@@ -343,6 +375,8 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
         const elem = doc.createElement("dm");
         CircuitXMLSerializer.dumpAttr(elem, "nm", this.name);
         CircuitXMLSerializer.dumpAttr(elem, "f", this.flags);
+        if (this.type !== "")
+            CircuitXMLSerializer.dumpAttr(elem, "ty", this.type);
         CircuitXMLSerializer.dumpAttr(elem, "is", this.saturationCurrent);
         CircuitXMLSerializer.dumpAttr(elem, "rs", this.seriesResistance);
         CircuitXMLSerializer.dumpAttr(elem, "n", this.emissionCoefficient);
