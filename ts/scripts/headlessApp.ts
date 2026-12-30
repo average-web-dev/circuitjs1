@@ -40,6 +40,8 @@ export function makeHeadlessApp(): any {
     (globalThis as any).document = new Proxy(stub, {
         get: (t, k) => k === "implementation" ? miniImplementation : t[k],
     });
+    // (colors, which some elements read from the page's style)
+    (globalThis as any).getComputedStyle ??= () => stub;
     (CircuitElm as any).app = app;
     (CirSim as any).theApp = app;
     app.sim = (CircuitElm as any).sim = new SimulationManager(app);

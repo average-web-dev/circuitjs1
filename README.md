@@ -47,6 +47,12 @@ with Tools > Component Libraries..., and are then available in every circuit. To
 Datasheet... makes models from datasheet values or SPICE `.model` lines. See
 [LIBRARIES.md](LIBRARIES.md) for how to use them and their format.
 
+## Circuits from the command line
+
+`npm run -s circuit` (in `ts/`) describes, checks and simulates circuit files without a browser, and
+makes models from datasheet values. It's meant for scripts and LLMs that write circuits. See
+[CIRCUIT-FILES.md](CIRCUIT-FILES.md).
+
 ## Building the web application
 
 The web application is written in TypeScript and built with [Vite](https://vitejs.dev/). You'll need [Node.js](https://nodejs.org/) (which includes npm) — no Java, GWT, or Eclipse required.

@@ -50,7 +50,7 @@ function loadXmlCircuit(text: string, app: any): number {
             continue;
         }
         const className = CirSim.xmlDumpTypeMap.get(tag);
-        if (elem.getAttribute("x") == null || tag === "Scope")
+        if (elem.getAttribute("x") == null || tag === "Scope" || tag === "o")
             continue;
         if (className == null)
             throw new Error("unknown element type " + tag);
