@@ -245,9 +245,8 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
     }
 
     getDescription(): string {
-        // (ordinary diodes and Schottky diodes are in the same list)
         if (this.description == null)
-            return this.name + (this.type === "schottky" ? " (" + Locale.LS("Schottky") + ")" : "");
+            return this.name;
         return this.name + " (" + Locale.LS(this.description) + ")";
     }
 

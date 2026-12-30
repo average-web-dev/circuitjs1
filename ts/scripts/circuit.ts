@@ -108,7 +108,7 @@ function checkXml(source: string): void {
 
 // what the pins are called, if they're not just numbered
 const PINS: Record<string, string[]> = {
-    DiodeElm: ["anode", "cathode"], ZenerElm: ["anode", "cathode"], LEDElm: ["anode", "cathode"], VaractorElm: ["anode", "cathode"],
+    DiodeElm: ["anode", "cathode"], ZenerElm: ["anode", "cathode"], SchottkyElm: ["anode", "cathode"], LEDElm: ["anode", "cathode"], VaractorElm: ["anode", "cathode"],
     TransistorElm: ["base", "collector", "emitter"], OpAmpElm: ["-", "+", "out"], SCRElm: ["anode", "cathode", "gate"],
     TriacElm: ["MT2", "MT1", "gate"], DCVoltageElm: ["-", "+"], ACVoltageElm: ["-", "+"], VoltageElm: ["-", "+"],
     IGBTElm: ["gate", "emitter", "collector"],
