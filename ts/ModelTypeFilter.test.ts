@@ -8,6 +8,7 @@ import { DiodeModel, type DiodeType } from "./DiodeModel";
 import { LEDElm } from "./LEDElm";
 import { OptocouplerElm } from "./OptocouplerElm";
 import { importSpiceModels } from "./SpiceModelImport";
+import { SchottkyElm } from "./SchottkyElm";
 import { TransistorElm } from "./TransistorElm";
 import { TransistorModel, type TransistorType } from "./TransistorModel";
 import { VaractorElm } from "./VaractorElm";
@@ -44,15 +45,17 @@ const xml = (m: { dumpXml(doc: Document): void }) => {
 
 describe("diode models", () => {
     it("are only offered for their type of diode", () => {
-        expect(offered(new DiodeElm(0, 0), 0)).toEqual(["Any", "AnyBv", "Si", "Sky"]);
-        expect(offered(new VaractorElm(0, 0), 0)).toEqual(["Any", "AnyBv", "Si", "Sky"]);
+        expect(offered(new DiodeElm(0, 0), 0)).toEqual(["Any", "AnyBv", "Si"]);
+        expect(offered(new SchottkyElm(0, 0), 0)).toEqual(["Any", "AnyBv", "Sky"]);
+        expect(offered(new VaractorElm(0, 0), 0)).toEqual(["Any", "AnyBv", "Si"]);
         expect(offered(new ZenerElm(0, 0), 0)).toEqual(["AnyBv", "Zen"]);
         expect(offered(new LEDElm(0, 0), 4)).toEqual(["Any", "AnyBv", "Led"]);
         expect(offered(new OptocouplerElm(0, 0), 1)).toEqual(["Any", "AnyBv", "Led"]);
     });
 
     it("include the right built-in ones", () => {
-        expect(offered(new DiodeElm(0, 0), 0, true)).toEqual(["1N4004", "1N4148", "1N5711", "1N5712", "BAT85", "default", "spice-default"]);
+        expect(offered(new DiodeElm(0, 0), 0, true)).toEqual(["1N4004", "1N4148", "default", "spice-default"]);
+        expect(offered(new SchottkyElm(0, 0), 0, true)).toEqual(["1N5711", "1N5712", "BAT85", "default", "spice-default"]);
         expect(offered(new ZenerElm(0, 0), 0, true)).toEqual(["default-zener"]);
         expect(offered(new LEDElm(0, 0), 4, true)).toEqual(["default", "default-led", "default-optocoupler-led", "spice-default"]);
     });
@@ -81,12 +84,6 @@ describe("diode models", () => {
             expect([r.models[0]!.name, (r.models[0] as DiodeModel).type, r.ignored]).toEqual(["D1", want, []]);
         }
         expect((importSpiceModels(".model D1 D(Is=1n)").models[0] as DiodeModel).type).toBe("");
-    });
-
-    it("say it if they're Schottky diodes, which are in a list with the ordinary ones", () => {
-        expect(DiodeModel.registry.get("Sky")!.getDescription()).toBe("Sky (Schottky)");
-        expect(DiodeModel.registry.get("Si")!.getDescription()).toBe("Si");
-        expect(DiodeModel.registry.get("1N5711")!.getDescription()).toBe("1N5711 (Schottky)");
     });
 });
 

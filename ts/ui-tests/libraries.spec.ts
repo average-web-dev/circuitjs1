@@ -72,7 +72,8 @@ test("the starter library comes with the app", async ({ sim, page }) => {
     await sim.draw("d", 96, 96, 192, 96);
     if (!await sim.dialog.isVisible())
         await sim.click(144, 96);
-    await expect(sim.dialog.locator("option", { hasText: "1N5822" })).toHaveCount(1);
+    await expect(sim.dialog.locator("option", { hasText: "1N4007" })).toHaveCount(1);
+    await expect(sim.dialog.locator("option", { hasText: "1N5822" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     // models are only offered for their type of part
     for (const [key, y, yes, no] of [["N", 192, "IRLZ44N", "IRF4905"], ["P", 288, "IRF4905", "IRLZ44N"], ["n", 384, "BC547B", "BC557B"],

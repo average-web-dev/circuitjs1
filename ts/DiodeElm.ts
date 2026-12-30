@@ -274,7 +274,7 @@ export class DiodeElm extends CircuitElm {
     isZenerElm(): boolean { return false; }
 
     // the types of models it's offered
-    getTypes(): DiodeType[] { return ["silicon", "schottky"]; }
+    getTypes(): DiodeType[] { return ["silicon"]; }
 
     getShortcut(): number { return 'd'.charCodeAt(0); }
 
