@@ -286,6 +286,8 @@ export class CirSim {
         } catch (e) {
             CirSim.console("Exception: " + e);
         }
+        // (after the user's own models, which libraries don't replace)
+        await HookRegistry.loadLibraries?.();
 
         this.loader = new CircuitLoader(this, this.sim, this.scopeManager, this.menus);
         (window as any).TestManager?.init(this);

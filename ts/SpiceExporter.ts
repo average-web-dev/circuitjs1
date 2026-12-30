@@ -460,13 +460,19 @@ export function bjtParams(e: any): string {
     return p.join(" ");
 }
 
+// is a mosfet's body diode exported as a diode of its own?  the one in SPICE's level 1 model
+// is behind the drain's resistance, and has no breakdown
+function separateBodyDiode(e: any): boolean {
+    return e.bodyDiodeSimulated && (e.model.resD > 0 || e.model.hasOwnBodyDiode());
+}
+
 // a mosfet's level 1 parameters.  CircuitJS's mosfet is SPICE's level 1 with KP = beta
-export function mosfetParams(e: any): string {
+export function mosfetParams(e: any, bodyDiode = e.bodyDiodeSimulated): string {
     let params = `LEVEL=1 VTO=${num(e.pnp * e.vt)} KP=${num(e.beta)}`;
     if (e.model.lambda > 0)
         params += ` LAMBDA=${num(e.model.lambda)}`;
     // SPICE's bulk junctions are the body diode, which the simulator usually leaves out
-    if (!e.bodyDiodeSimulated)
+    if (!bodyDiode)
         params += " IS=0";
     return params;
 }
@@ -1636,11 +1642,23 @@ class NetlistWriter {
             const [d, s] = e.pnp === 1 ? [n[2], n[1]] : [n[1], n[2]];
             const b = ce.getPostCount() > 3 ? n[3] : s;
             const m = e.model;
-            L(this.ref("M"), d, n[0], s, b, this.exp.model("M", m.name, { kind: e.pnp === 1 ? "NMOS" : "PMOS", params: mosfetParams(e) }));
+            const ref = this.ref("M");
+            const gi = m.resG > 0 ? this.internalNet(ref + "_g") : n[0], di = m.resD > 0 ? this.internalNet(ref + "_d") : d;
+            L(ref, di, gi, s, b, this.exp.model("M", m.name, { kind: e.pnp === 1 ? "NMOS" : "PMOS",
+              params: mosfetParams(e, e.bodyDiodeSimulated && !separateBodyDiode(e)) }));
+            if (m.resG > 0)
+                L("RG" + ref, n[0], gi, spiceValue(m.resG));
+            if (m.resD > 0)
+                L("RD" + ref, d, di, spiceValue(m.resD));
+            if (separateBodyDiode(e))
+                for (const x of b === s ? [d] : [d, s])
+                    L(this.ref("D"), ...(e.pnp === 1 ? [b, x] : [x, b]), this.diodeModel(m.getBodyDiodeModel()));
             if (m.capGS > 0)
-                L(this.ref("C"), n[0], s, spiceValue(m.capGS));
+                L(this.ref("C"), gi, s, spiceValue(m.capGS));
             if (m.capGD > 0)
-                L(this.ref("C"), n[0], d, spiceValue(m.capGD));
+                L(this.ref("C"), gi, di, spiceValue(m.capGD));
+            if (m.capDS > 0)
+                L(this.ref("C"), d, s, spiceValue(m.capDS));
             return;
         }
         // posts: -, +, out.  the output is a voltage source with the gain around the middle of the
@@ -1747,7 +1765,7 @@ class NetlistWriter {
             const ref = this.ref("V");
             this.vsources.set(ce, `(-I(${ref}))`);
             const [plus, minus] = C === VoltageElm ? [n[1], n[0]] : [n[0], "0"];
-            if (C === VoltageElm && e.internalResistance > 0) {
+            if (e.internalResistance > 0) {
                 const mid = this.internalNet(ref + "_int");
                 L(ref, mid, minus, spec);
                 L("R" + ref, plus, mid, spiceValue(e.internalResistance));

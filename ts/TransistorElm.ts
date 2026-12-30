@@ -64,6 +64,7 @@ export class TransistorElm extends CircuitElm {
             this.beta = 100;
             this.modelName = TransistorElm.lastModelName;
             this.setup();
+            this.useModelBeta();
         } else {
             super(xa, ya, xbOrPnp!, yb!, f!);
             this.pnp = parseIntStrict(st!.nextToken());
@@ -92,6 +93,12 @@ export class TransistorElm extends CircuitElm {
         this.vcrit = TransistorElm.vt * Math.log(TransistorElm.vt / (Math.sqrt(2) * this.model.satCur));
         this.noDiagonal = true;
         this.chargeValid = false;   // the model may have changed
+    }
+
+    // take over the model's beta, if it has one, when it's chosen for this transistor
+    private useModelBeta(): void {
+        if (this.model.betaF > 0)
+            this.beta = this.model.betaF;
     }
 
     nonLinear(): boolean { return true; }
@@ -718,6 +725,7 @@ export class TransistorElm extends CircuitElm {
         this.model = tm;
         this.modelName = this.model.name;
         this.setup();
+        this.useModelBeta();
     }
 
     setEditValue(n: number, ei: EditInfo): void {
@@ -740,6 +748,7 @@ export class TransistorElm extends CircuitElm {
             this.model = this.models[ei.choice.getSelectedIndex()];
             this.modelName = this.model.name;
             this.setup();
+            this.useModelBeta();
             ei.newDialog = true;
             return;
         }

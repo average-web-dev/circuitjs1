@@ -265,30 +265,36 @@ function collectAllLocal(fn: () => void): TypedModel[] {
 }
 
 // the model of the same type and name as tm that's in use here, if tm (a model loaded but not
-// registered) has a different definition; tm's name is free if it's undefined
-function differentModelNamed(tm: TypedModel): RegistryModel | undefined {
+// registered) has a different definition; tm's name is free if it's undefined.  With
+// globalOnly, looks past the circuit's local models.
+export function differentModelNamed(tm: TypedModel, globalOnly: boolean = false): RegistryModel | undefined {
     const reg = tm.type.registry;
-    const old = reg.get(tm.model.name);
+    const old = globalOnly ? reg.globalMap.get(tm.model.name) : reg.get(tm.model.name);
     if (!old || reg.serialize(old) === reg.serialize(tm.model))
         return undefined;
     return old;
+}
+
+// the models in a model library file, without adding them to the registries
+export function readLibraryModels(xml: CircuitXMLDeserializer, root: Element): TypedModel[] {
+    // load into empty local tiers so we can tell which models (including nested ones) came
+    // from the file, and nothing existing changes before we know what would be replaced
+    return collectAllLocal(() => {
+        xml.currentXmlElement = root;
+        for (const child of xml.getChildElements()) {
+            const type = modelTypeForTag(child.tagName);
+            if (!type || !child.getAttribute("nm")) continue;
+            xml.parseChildElement(child);
+            type.undump(xml);
+        }
+    });
 }
 
 // load the models in a model library file and make them global.  Models identical to existing
 // ones are skipped, and if some would replace different models with the same names, the user
 // is asked whether to replace those.
 export function loadModelLibrary(xml: CircuitXMLDeserializer, root: Element): TypedModel[] {
-    // load into empty local tiers so we can tell which models (including nested ones) came
-    // from the file, and nothing existing changes before we know what would be replaced
-    const fromFile = collectAllLocal(() => {
-        xml.currentXmlElement = root;
-        for (const child of xml.getChildElements()) {
-            const type = modelTypeForTag(child.tagName);
-            if (!type) continue;
-            xml.parseChildElement(child);
-            type.undump(xml);
-        }
-    });
+    const fromFile = readLibraryModels(xml, root);
     const loaded: TypedModel[] = [];
     const replacing: TypedModel[] = [];
     for (const tm of fromFile) {

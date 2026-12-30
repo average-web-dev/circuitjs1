@@ -1,0 +1,50 @@
+<cir lib="1" name="Starter Library" version="1.0">
+  <!-- Vishay 88503, 29-Apr-2020. Maximum values. -->
+  <dm nm="1N4007" f="0" is="5.48208e-11" rs="0" n="1.8" bv="1000"/>
+  <!-- Vishay 88755, 06-Apr-2020. Maximum values. -->
+  <dm nm="UF4007" f="0" is="1.38678e-16" rs="0" n="1.8" bv="1000"/>
+  <!-- Vishay 88525, 01-Jul-2020. Maximum values. -->
+  <dm nm="1N5817" f="0" is="0.00000715186" rs="0.128225" n="1.05" bv="19.9994"/>
+  <!-- Vishay 88525, 01-Jul-2020. Maximum values. -->
+  <dm nm="1N5819" f="0" is="2.85582e-8" rs="0.128225" n="1.05" bv="39.9994"/>
+  <!-- Vishay 88526, 05-Apr-2019. Maximum values. -->
+  <dm nm="1N5822" f="0" is="0.0000108385" rs="0.0615598" n="1.05" bv="39.9997"/>
+  <!-- onsemi BAT54/D, Rev. 3. Maximum values. -->
+  <dm nm="BAT54" f="0" is="7.57543e-9" rs="3.74271" n="1" bv="30.1607"/>
+  <!-- onsemi BZX79C2V4/D, Rev. 5. Nominal breakdown voltage. The forward voltage is the maximum. The impedance isn't simulated. -->
+  <dm nm="BZX79-C3V3" f="0" is="7.38544e-15" rs="0" n="1.5" bv="3.3"/>
+  <!-- onsemi BZX79C2V4/D, Rev. 5. Nominal breakdown voltage. The forward voltage is the maximum. The impedance isn't simulated. -->
+  <dm nm="BZX79-C5V1" f="0" is="7.38544e-15" rs="0" n="1.5" bv="5.1"/>
+  <!-- onsemi BZX79C2V4/D, Rev. 5. Nominal breakdown voltage. The forward voltage is the maximum. The impedance isn't simulated. -->
+  <dm nm="BZX79-C12" f="0" is="7.38544e-15" rs="0" n="1.5" bv="12"/>
+  <!-- onsemi BZX79C2V4/D, Rev. 5. Nominal breakdown voltage. The forward voltage is the maximum. The impedance isn't simulated. -->
+  <dm nm="BZX79-C15" f="0" is="7.38544e-15" rs="0" n="1.5" bv="15"/>
+  <!-- onsemi NDS7002A/D, Rev. 11. -->
+  <mm nm="2N7000" f="0" vt="2.1" be="0.483474" cgs="1.6e-11" cgd="4e-12" cds="7e-12" rd="0.938182" dbv="60" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- onsemi NDS7002A/D, Rev. 11. -->
+  <mm nm="2N7002" f="0" vt="2.1" be="0.436491" cgs="1.6e-11" cgd="4e-12" cds="7e-12" rd="0.91" dis="5.59026e-14" dn="1.2" dbv="60" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- Alpha and Omega AO3400A, Rev. 3.1. -->
+  <mm nm="AO3400A" f="0" vt="1.05" be="96.3206" cgs="8.13333e-10" cgd="1.2e-10" cds="2.5e-11" rd="0.01684" rg="3" dis="1.60456e-10" dn="1.2" dbv="30" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- Infineon IRFZ44NPbF, Rev. 2.1. The on resistance, gate charge and body diode voltage are maximum values, so real ones are better. -->
+  <mm nm="IRFZ44N" f="0" vt="3" be="8.16327" cgs="3.47727e-9" cgd="5.22727e-10" cds="2.72e-10" dis="1.61394e-17" dn="1.2" dbv="55" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- Infineon IRLZ44NPbF, Rev. 2.1. The on resistance, gate charge and body diode voltage are maximum values, so real ones are better. -->
+  <mm nm="IRLZ44N" f="0" vt="1.5" be="56.0224" cgs="4.03182e-9" cgd="5.68182e-10" cds="2.5e-10" rd="0.0199" dis="1.61394e-17" dn="1.2" dbv="55" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- Infineon IRF540NPbF, Rev. 2.1. The on resistance, gate charge and body diode voltage are maximum values, so real ones are better. -->
+  <mm nm="IRF540N" f="0" vt="3" be="13.7813" cgs="4.7375e-9" cgd="2.625e-10" cds="2.1e-10" rd="0.0336339" dis="2.59002e-16" dn="1.2" dbv="100" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- International Rectifier PD-97390. -->
+  <mm nm="IRLB8721" f="0" vt="1.8" be="37.6393" cgs="7.06667e-10" cgd="2.26667e-10" cds="2.5e-10" rd="0.00326" rg="2.3" dis="2.54444e-13" dn="1.2" dbv="30" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- Alpha and Omega AO3401A, Rev. 3.1. -->
+  <mm nm="AO3401A" f="0" vt="0.9" be="27.111" cgs="8.33333e-10" cgd="1.66667e-10" cds="2.5e-11" rd="0.0369467" rg="7.8" dis="1.60456e-10" dn="1.2" dbv="30" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- Infineon IRF9540NPbF, Rev. 2.1. The on resistance, gate charge and body diode voltage are maximum values, so real ones are better. -->
+  <mm nm="IRF9540N" f="0" vt="3" be="1.27682" cgs="3.9625e-9" cgd="6.375e-10" cds="1.6e-10" rd="0.00511473" dis="4.5044e-22" dn="1.2" dbv="100" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- Infineon IRF4905PbF, Rev. 2.2. The on resistance, gate charge and body diode voltage are maximum values, so real ones are better. -->
+  <mm nm="IRF4905" f="0" vt="3" be="7.14286" cgs="7.44545e-9" cgd="1.95455e-9" cds="7.6e-10" dis="1.55606e-21" dn="1.2" dbv="55" sb="1" dsy="0" bd="1" bt="0" sbd="1"/>
+  <!-- onsemi BC550/D, Rev. 6. hFE is the middle of 200 to 450. -->
+  <tm nm="BC547B" f="0" is="1.65612e-14" ikf="0" ise="0" ne="1.5" ikr="0" isc="0" nc="2" nf="1" nr="1" vaf="0" var="0" br="1" bf="325" cje="1.06525e-11" vje="0.75" mje="0.33" cjc="8.4268e-12" vjc="0.75" mjc="0.33" tf="4.93911e-10"/>
+  <!-- onsemi BC556B/D, Rev. 3. The datasheet has no input capacitance. -->
+  <tm nm="BC557B" f="0" is="7.77541e-14" ikf="0" ise="0" ne="1.5" ikr="0" isc="0" nc="2" nf="1" nr="1" vaf="0" var="0" br="1" bf="290" cjc="7.22297e-12" vjc="0.75" mjc="0.33" tf="4.896e-10"/>
+  <!-- onsemi 2N3903/D, Rev. 9. Middle of the range for hFE and VBE, maximum capacitances, minimum fT. -->
+  <tm nm="2N3904" f="0" is="2.55204e-15" ikf="0" ise="0" ne="1.5" ikr="0" isc="0" nc="2" nf="1" nr="1" vaf="0" var="0" br="1" bf="200" cje="9.46891e-12" vje="0.75" mje="0.33" cjc="7.83394e-12" vjc="0.75" mjc="0.33" tf="4.95679e-10"/>
+  <!-- onsemi 2N3906, Rev. 1.2.2. Middle of the range for hFE and VBE, maximum capacitances, minimum fT. -->
+  <tm nm="2N3906" f="0" is="2.55204e-15" ikf="0" ise="0" ne="1.5" ikr="0" isc="0" nc="2" nf="1" nr="1" vaf="0" var="0" br="1" bf="200" cje="1.18361e-11" vje="0.75" mje="0.33" cjc="8.81318e-12" vjc="0.75" mjc="0.33" tf="5.94366e-10"/>
+</cir>
