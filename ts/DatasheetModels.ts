@@ -20,7 +20,7 @@
 // p channel parts are given without their signs.
 
 import { Diode } from "./Diode";
-import { DiodeModel } from "./DiodeModel";
+import { DiodeModel, type DiodeType } from "./DiodeModel";
 import { Locale } from "./Locale";
 import { MosfetModel, type Channel } from "./MosfetModel";
 
@@ -46,7 +46,7 @@ const VT = DiodeModel.vt;
 
 // ---- diodes
 
-export type DiodeKind = "silicon" | "schottky" | "led" | "zener";
+export type DiodeKind = Exclude<DiodeType, "">;
 
 // the emission coefficient to use if the values don't say, and the highest that's plausible.
 // If the voltage rises faster than that with current, it's because of the series resistance
@@ -148,7 +148,7 @@ export function diodeFromDatasheet(d: DiodeData): Result<DiodeModel> {
         if (bv <= 0 || is >= .005)
             throw new DatasheetError(Locale.LS("The breakdown voltage is too low."));
     }
-    const model = new DiodeModel(is, rs, n, bv, null);
+    const model = new DiodeModel(is, rs, n, bv, null).setType(d.kind);
     const checks = points.map(p => ({ label: Locale.LSF("Forward voltage at %1", amps(p.i)), unit: "V", wanted: p.v, got: forwardVoltage(model, p.i) }));
     if (bv > 0)
         checks.push({ label: Locale.LSF("Breakdown voltage at %1", amps(ibv)), unit: "V", wanted: d.breakdown!, got: breakdownVoltage(model, ibv) });

@@ -21,7 +21,7 @@
 // http://www.camotruck.net/rollins/simulator.html
 
 import { DiodeElm } from "./DiodeElm";
-import { DiodeModel } from "./DiodeModel";
+import { DiodeModel, type DiodeType } from "./DiodeModel";
 import { Graphics } from "./Graphics";
 import { Point } from "./Point";
 import { Polygon } from "./Polygon";
@@ -107,6 +107,7 @@ export class ZenerElm extends DiodeElm {
     }
 
     isZenerElm(): boolean { return true; }
+    getTypes(): DiodeType[] { return ["zener"]; }
 
     getShortcut(): number { return 'z'.charCodeAt(0); }
 

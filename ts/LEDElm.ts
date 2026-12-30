@@ -18,7 +18,7 @@
 */
 
 import { DiodeElm } from "./DiodeElm";
-import { DiodeModel } from "./DiodeModel";
+import { DiodeModel, type DiodeType } from "./DiodeModel";
 import { Color } from "./Color";
 import { Graphics } from "./Graphics";
 import { Point } from "./Point";
@@ -124,6 +124,7 @@ export class LEDElm extends DiodeElm {
     }
 
     getElmType(): string { return "LED"; }
+    getTypes(): DiodeType[] { return ["led"]; }
 
     getInfo(arr: string[]): void {
         super.getInfo(arr);

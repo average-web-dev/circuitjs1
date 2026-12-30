@@ -71,8 +71,8 @@ Values are plain numbers in SI units: `4.5e-12`, not `4.5p`.
 
 | Element | Model | Attributes |
 |---|---|---|
-| `dm` | diode, Zener, LED | `is` saturation current, `rs` series resistance, `n` emission coefficient, `bv` breakdown voltage (0 = none), `fi` forward current rating |
-| `tm` | bipolar transistor | `is` saturation current (required), `nf` `nr` emission coefficients, `bf` `br` forward and reverse beta, `vaf` `var` **1 /** Early voltage, `ikf` `ikr` **1 /** roll-off current, `ise` `ne` `isc` `nc` leakage, `cje` `vje` `mje` `cjc` `vjc` `mjc` junction capacitances, `tf` `tr` transit times |
+| `dm` | diode, Zener, LED | `ty` type it's for: `silicon`, `schottky`, `led` or `zener` (all without it), `is` saturation current, `rs` series resistance, `n` emission coefficient, `bv` breakdown voltage (0 = none), `fi` forward current rating |
+| `tm` | bipolar transistor | `ty` type it's for: `npn` or `pnp` (both without it), `is` saturation current (required), `nf` `nr` emission coefficients, `bf` `br` forward and reverse beta, `vaf` `var` **1 /** Early voltage, `ikf` `ikr` **1 /** roll-off current, `ise` `ne` `isc` `nc` leakage, `cje` `vje` `mje` `cjc` `vjc` `mjc` junction capacitances, `tf` `tr` transit times |
 | `mm` | MOSFET, or JFET with `f="1"` | `ch` channel it's for: `n` or `p` (both without it), `vt` threshold voltage, `be` beta (A/V²), `la` lambda (1/V), `cgs` `cgd` `cds` capacitances, `rd` `rg` series resistances in the drain and gate, `dis` `dn` `dbv` saturation current, emission coefficient and breakdown voltage of the body diode, `sb` show bulk, `bd` body diode, `bt` body terminal, `dsy` digital symbol, `sbd` show body diode |
 | `rlm` | relay | `in` inductance, `coR` coil resistance, `on` `of` on and off current, `ron` `rof` contact resistances, `sw` switching time, `po` poles, `cs` coil style |
 | `clm` | custom logic | `in` `o` inputs and outputs (comma separated), `if` info text; the rules are the element's text |
@@ -80,10 +80,16 @@ Values are plain numbers in SI units: `4.5e-12`, not `4.5p`.
 | `ccm` | subcircuit | see below |
 
 `f` holds flags, normally `0`. Whether a transistor is NPN or PNP, or a MOSFET N or P channel, is
-set by the part in the circuit. A MOSFET's or JFET's model can say which of them it's for with
-`ch`, and is then only offered for those. Its values are the same for both, without minus signs.
-Each transistor also has its own gain
-(hFE). It's set to the model's `bf` when you choose the model for it, if there is one.
+set by the part in the circuit. A model can say which it's for, and is then only offered for
+those: `ty` for transistors, `ch` for MOSFETs and JFETs. Without it, it's offered for both. The
+values are the same for both, without minus signs.
+
+A diode's `ty` works the same way. LEDs are offered `led` models, Zener diodes `zener`, and
+ordinary diodes both `silicon` and `schottky`, as there's no separate Schottky diode. Models
+without it are offered for all of them, but for Zener diodes only if they have a `bv`.
+
+Each transistor also has its own gain (hFE). It's set to the model's `bf` when you choose the
+model for it, if there is one.
 
 A subcircuit (`ccm`) is `sx` by `sy` units in size. Each `ext` is a pin: its name `nm`, the node
 `nd` it's connected to, its side `sd` (0 top, 1 bottom, 2 left, 3 right) and its position `ps`
