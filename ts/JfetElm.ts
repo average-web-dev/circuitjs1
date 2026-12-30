@@ -183,7 +183,7 @@ export class JfetElm extends MosfetElm {
     }
 
     getEditInfo(n: number): EditInfo | null {
-        if (n < 3)
+        if (n < 4)
             return super.getEditInfo(n);
         return null;
     }

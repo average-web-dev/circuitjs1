@@ -97,6 +97,15 @@ export class TransistorElm extends CircuitElm {
 
     getType(): TransistorType { return this.pnp === -1 ? "pnp" : "npn"; }
 
+    // make it NPN (1) or PNP (-1), with another model if its own is only for the other
+    setPnp(pnp: number): void {
+        this.pnp = pnp;
+        if (!this.model.fits(this.getType()))
+            this.modelName = TransistorModel.getDefaultModel().name;
+        this.setup();
+        this.setPoints();
+    }
+
     // take over the model's beta, if it has one, when it's chosen for this transistor
     private useModelBeta(): void {
         if (this.model.betaF > 0)
@@ -697,6 +706,15 @@ export class TransistorElm extends CircuitElm {
         if (n === 2)
             return EditInfo.createCheckbox("Draw Circle", this.hasCircle());
         if (n === 3) {
+            const ei = new EditInfo("Type", 0, -1, -1);
+            ei.choice = new Choice();
+            ei.choice.add("NPN");
+            ei.choice.add("PNP");
+            ei.choice.select(this.pnp === -1 ? 1 : 0);
+            return ei;
+        }
+        n--;
+        if (n === 3) {
             const ei = new EditInfo("Model", 0, -1, -1);
             this.models = TransistorModel.getModelList(this.getType(), this.model);
             ei.choice = new Choice();
@@ -746,6 +764,12 @@ export class TransistorElm extends CircuitElm {
             TransistorElm.globalFlags = ei.changeFlag(TransistorElm.globalFlags, TransistorElm.FLAG_CIRCLE);
             return;
         }
+        if (n === 3) {
+            this.setPnp(ei.choice.getSelectedIndex() === 1 ? -1 : 1);
+            ei.newDialog = true;
+            return;
+        }
+        n--;
         if (n === 3) {
             this.model = this.models[ei.choice.getSelectedIndex()];
             this.modelName = this.model.name;

@@ -307,6 +307,15 @@ export class ScopeManager {
         }
     }
 
+    // show newElm in the scopes that show oldElm, which it replaces
+    replaceElm(oldElm: CircuitElm, newElm: CircuitElm): void {
+        const undocked = this.sim.elmList.filter((e: any) => e.isScopeElm()).map((e: any) => e.elmScope as Scope | null);
+        for (const s of [...this.scopes.slice(0, this.scopeCount), ...undocked])
+            for (const plot of s?.plots ?? [])
+                if (plot.elm === oldElm)
+                    plot.elm = newElm;
+    }
+
     addScope(sc: Scope): void {
         if (sc.position < 0)
             sc.position = this.scopeCount;

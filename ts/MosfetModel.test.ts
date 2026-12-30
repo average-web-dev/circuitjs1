@@ -157,13 +157,13 @@ describe("models for one kind of channel", () => {
             return m;
         };
         const models = { n: add("N1", "n"), p: add("P1", "p"), both: add("B1", ""), jn: add("JN1", "n", true), jp: add("JP1", "p", true) };
-        const offered = (e: any) => { e.getEditInfo(0); return e.models.map((m: MosfetModel) => m.name).filter((n: string) => /^[A-Z]/.test(n)); };
+        const offered = (e: any) => { e.getEditInfo(1); return e.models.map((m: MosfetModel) => m.name).filter((n: string) => /^[A-Z]/.test(n)); };
         return { JfetElm, models, offered };
     }
     const choose = (e: any, name: string) => {
-        const ei = e.getEditInfo(0);
+        const ei = e.getEditInfo(1);
         const i = e.models.findIndex((m: MosfetModel) => m.name === name);
-        e.setEditValue(0, { ...ei, choice: { getSelectedIndex: () => i } });
+        e.setEditValue(1, { ...ei, choice: { getSelectedIndex: () => i } });
     };
 
     it("are only offered for that kind", async () => {

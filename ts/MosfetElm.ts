@@ -129,10 +129,7 @@ export class MosfetElm extends CircuitElm {
             this.flags = xbOrPnp ? this.FLAG_PNP : 0;
             this.noDiagonal = true;
             this.setupDiodes();
-            this.modelName = this.getLastModelName();
-            // (it may have been changed to one for the other kind)
-            if (MosfetModel.registry.get(this.modelName)?.fits(this.getChannel()) === false)
-                this.modelName = MosfetModel.getDefaultModel(this.isJfet()).name;
+            this.modelName = this.getInitialModelName();
             this.setup();
         } else {
             super(xa, ya, xbOrPnp!, yb!, f!);
@@ -157,6 +154,22 @@ export class MosfetElm extends CircuitElm {
     isJfet(): boolean { return false; }
 
     getChannel(): Channel { return this.pnp === -1 ? "p" : "n"; }
+
+    // the last model chosen for this channel, unless it has been changed to one for the other
+    private getInitialModelName(): string {
+        const name = this.getLastModelName();
+        return MosfetModel.registry.get(name)?.fits(this.getChannel()) === false ? MosfetModel.getDefaultModel(this.isJfet()).name : name;
+    }
+
+    // make it n channel (1) or p channel (-1), with another model if its own is only for the other
+    setPnp(pnp: number): void {
+        this.pnp = pnp;
+        this.flags = pnp === -1 ? this.flags | this.FLAG_PNP : this.flags & ~this.FLAG_PNP;
+        if (!this.model.fits(this.getChannel()))
+            this.modelName = this.getInitialModelName();
+        this.setup();
+        this.setPoints();
+    }
 
     getLastModelName(): string { return this.pnp === -1 ? MosfetElm.lastPModelName : MosfetElm.lastModelName; }
     setLastModelName(n: string): void {
@@ -878,6 +891,15 @@ export class MosfetElm extends CircuitElm {
     showPropertiesOnCreate(): boolean { return false; }
     getEditInfo(n: number): EditInfo | null {
         if (n === 0) {
+            const ei = new EditInfo("Type", 0, -1, -1);
+            ei.choice = new Choice();
+            ei.choice.add(Locale.LS("N-Channel"));
+            ei.choice.add(Locale.LS("P-Channel"));
+            ei.choice.select(this.pnp === -1 ? 1 : 0);
+            return ei;
+        }
+        n--;
+        if (n === 0) {
             const ei = new EditInfo("Model", 0, -1, -1);
             this.models = MosfetModel.getModelList(this.isJfet(), this.getChannel(), this.model);
             ei.choice = new Choice();
@@ -919,6 +941,12 @@ export class MosfetElm extends CircuitElm {
     }
 
     setEditValue(n: number, ei: EditInfo): void {
+        if (n === 0) {
+            this.setPnp(ei.choice!.getSelectedIndex() === 1 ? -1 : 1);
+            ei.newDialog = true;
+            return;
+        }
+        n--;
         if (n === 0) {
             this.model = this.models[ei.choice!.getSelectedIndex()];
             this.modelName = this.model.name;

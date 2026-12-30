@@ -21,6 +21,7 @@ import { CircuitElm } from "./CircuitElm";
 import { CirSim } from "./CirSim";
 import { Diode } from "./Diode";
 import { DiodeModel, type DiodeType } from "./DiodeModel";
+import { ElementFactory } from "./ElementFactory";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { Graphics } from "./Graphics";
 import { Point } from "./Point";
@@ -193,8 +194,49 @@ export class DiodeElm extends CircuitElm {
 
     models: DiodeModel[];
 
+    // the diodes it can be changed to.  Each is its own class
+    private static readonly KINDS = [["DiodeElm", "Diode"], ["SchottkyElm", "Schottky diode"], ["ZenerElm", "Zener diode"], ["LEDElm", "LED"]];
+    private getKind(): number { return DiodeElm.KINDS.findIndex(k => k[0] === this.getClassName()); }
+
+    // put another kind of diode in its place
+    private async changeKind(kind: number): Promise<void> {
+        const app = CirSim.theApp, name = DiodeElm.KINDS[kind]![0]!;
+        await ElementFactory.ensureLoaded([name]);
+        const i = app.elmList.indexOf(this);
+        if (i < 0 || kind === this.getKind())
+            return;
+        const elm: DiodeElm = ElementFactory.create(name, this.x, this.y);
+        elm.x2 = this.x2;
+        elm.y2 = this.y2;
+        // it has its kind's usual model, but keeps one that the user chose if that's for it too
+        if (this.model.fits(elm.getTypes()) && (this.model.type !== "" || !(this.model.builtIn || this.model.oldStyle)))
+            elm.newModelCreated(this.model);
+        elm.setPoints();
+        elm.setSelected(this.isSelected());
+        app.elmList[i] = elm;
+        app.scopeManager.replaceElm(this, elm);
+        if (this.isMouseElm())
+            app.mouse.setMouseElm(elm);
+        this.delete();
+        app.needAnalyze();
+        if (CirSim.editDialog?.elm === this)
+            app.commands.doEdit(elm, false);
+    }
+
     showPropertiesOnCreate(): boolean { return false; }
     getEditInfo(n: number): EditInfo | null {
+        // (not the varactor, which has another field)
+        if (this.getKind() >= 0) {
+            if (n === 0) {
+                const ei = new EditInfo("Type", 0, -1, -1);
+                ei.choice = new Choice();
+                for (const [, text] of DiodeElm.KINDS)
+                    ei.choice.add(Locale.LS(text!));
+                ei.choice.select(this.getKind());
+                return ei;
+            }
+            n--;
+        }
         if (n === 0) {
             const ei = new EditInfo("Model", 0, -1, -1);
             this.models = DiodeModel.getModelList(this.getTypes(), this.model);
@@ -234,6 +276,13 @@ export class DiodeElm extends CircuitElm {
     }
 
     setEditValue(n: number, ei: EditInfo): void {
+        if (this.getKind() >= 0) {
+            if (n === 0) {
+                this.changeKind(ei.choice!.getSelectedIndex()).catch(e => CirSim.console("can't change the diode: " + e));
+                return;
+            }
+            n--;
+        }
         if (n === 0) {
             this.model = this.models[ei.choice.getSelectedIndex()];
             this.modelName = this.model.name;
