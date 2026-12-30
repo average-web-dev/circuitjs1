@@ -55,7 +55,7 @@ describe("diode models", () => {
 
     it("include the right built-in ones", () => {
         expect(offered(new DiodeElm(0, 0), 0, true)).toEqual(["1N4004", "1N4148", "default", "spice-default"]);
-        expect(offered(new SchottkyElm(0, 0), 0, true)).toEqual(["1N5711", "1N5712", "BAT85", "default", "spice-default"]);
+        expect(offered(new SchottkyElm(0, 0), 0, true)).toEqual(["1N5711", "1N5712", "BAT85", "default", "default-schottky", "spice-default"]);
         expect(offered(new ZenerElm(0, 0), 0, true)).toEqual(["default-zener"]);
         expect(offered(new LEDElm(0, 0), 4, true)).toEqual(["default", "default-led", "default-optocoupler-led", "spice-default"]);
     });
