@@ -1697,6 +1697,7 @@
 "Insert"="Einfg"
 "Instantaneous Power"="Momentanleistung"
 "Internal Resistance (ohms)"="Innenwiderstand (Ohm)"
+"Internal Resistance (ohms, 0=infinite)"="Innenwiderstand (Ohm, 0=unendlich)"
 "Keep Inactive Outputs High (74139)"="Inaktive Ausgänge auf High halten (74139)"
 "LED Model"="LED-Modell"
 "LSB First"="LSB zuerst"

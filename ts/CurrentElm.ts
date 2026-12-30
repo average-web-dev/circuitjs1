@@ -28,11 +28,16 @@ import { CircuitXMLDeserializer } from "./CircuitXMLDeserializer";
 import { FindPathInfo } from "./FindPathInfo";
 import { SimulationManager } from "./SimulationManager";
 import { parseFloatStrict } from "./NumberParse";
+import { Locale } from "./Locale";
 
 export class CurrentElm extends CircuitElm {
     currentValue: number = 0.01;
     // Compliance voltage. 0 = unlimited (ideal current source).
     maxVoltage: number = 0;
+    // Internal resistance, in parallel with the source. 0 = infinite (ideal current source).
+    internalResistance: number = 0;
+    // what the source gives, before the internal resistance takes its share
+    sourceCurrent: number = 0;
     lastVoltDiff: number = 0;
     broken: boolean = false;
 
@@ -72,16 +77,20 @@ export class CurrentElm extends CircuitElm {
         CircuitXMLSerializer.dumpAttr(elem, "cu", this.currentValue);
         if (this.maxVoltage > 0)
             CircuitXMLSerializer.dumpAttr(elem, "mv", this.maxVoltage);
+        if (this.internalResistance > 0)
+            CircuitXMLSerializer.dumpAttr(elem, "ir", this.internalResistance);
     }
 
     undumpXml(xml: CircuitXMLDeserializer): void {
         super.undumpXml(xml);
         this.currentValue = xml.parseDoubleAttr("cu", this.currentValue);
         this.maxVoltage   = xml.parseDoubleAttr("mv", 0);
+        this.internalResistance = xml.parseDoubleAttr("ir", 0);
     }
 
     getDumpType(): number { return 'i'.charCodeAt(0); }
-    isCurrentElm(): boolean { return true; }
+    // (with an internal resistance, there's always a path for current through it)
+    isCurrentElm(): boolean { return !(this.internalResistance > 0); }
 
     // like voltage sources, these are placed vertically via toolbar drag-and-drop, pointing up
     getDragVertical(requestedVertical: boolean): boolean { return true; }
@@ -123,12 +132,14 @@ export class CurrentElm extends CircuitElm {
 
     // analyzeCircuit determines if current source has a path or if it's broken
     setBroken(b: boolean): void {
-        this.broken = b && !this.isVoltageLimited();
+        this.broken = b && !this.isVoltageLimited() && !(this.internalResistance > 0);
     }
 
     // we defer stamping current sources until we can tell if they have a current path or not
     stamp(): void {
         const sim = SimulationManager.theSim;
+        if (this.internalResistance > 0)
+            sim.stampResistor(this.nodes[0], this.nodes[1], this.internalResistance);
         if (this.broken) {
             // no current path; stamping a current source would cause a matrix error
             sim.stampResistor(this.nodes[0], this.nodes[1], 1e8);
@@ -140,7 +151,7 @@ export class CurrentElm extends CircuitElm {
         } else {
             // ideal current source
             sim.stampCurrentSource(this.nodes[0], this.nodes[1], this.currentValue);
-            this.current = this.currentValue;
+            this.current = this.sourceCurrent = this.currentValue;
         }
     }
 
@@ -185,7 +196,7 @@ export class CurrentElm extends CircuitElm {
 
         const i     = this.currentValue * 0.5 * (1.0 - tanhArg);
         const sech2 = 1.0 - tanhArg * tanhArg;
-        const g     = -this.currentValue * 0.5 * sech2 / vt * vd;
+        const g     = -this.currentValue * 0.5 * sech2 / vt;
 
         // Norton companion: parallel resistor (1/|g|) + adjusted current source.
         // Gmin floor keeps the Norton resistance finite when sech^2 is
@@ -194,7 +205,14 @@ export class CurrentElm extends CircuitElm {
         const absG = Math.abs(g) + 1e-6;
         sim.stampResistor(this.nodes[0], this.nodes[1], 1.0 / absG);
         sim.stampCurrentSource(this.nodes[0], this.nodes[1], i - g * vd);
-        this.current = i;
+        this.current = this.sourceCurrent = i;
+        // (nothing is solved after the last iteration's doStep())
+        this.calculateCurrent();
+    }
+
+    calculateCurrent(): void {
+        if (this.internalResistance > 0)
+            this.current = this.sourceCurrent - this.getVoltageDiff() / this.internalResistance;
     }
 
     getEditInfo(n: number): EditInfo | null {
@@ -202,6 +220,11 @@ export class CurrentElm extends CircuitElm {
             return new EditInfo("Current (A)", this.currentValue, 0, 0.1);
         if (n === 1)
             return new EditInfo("Max Voltage (V, 0=unlimited)", this.maxVoltage, 0, 0).setUnitStep();
+        if (n === 2) {
+            const ei = new EditInfo("Internal Resistance (ohms, 0=infinite)", this.internalResistance);
+            ei.setNonNegative();
+            return ei;
+        }
         return null;
     }
 
@@ -210,6 +233,8 @@ export class CurrentElm extends CircuitElm {
             this.currentValue = ei.value;
         if (n === 1 && ei.value >= 0)
             this.maxVoltage = ei.value;
+        if (n === 2 && ei.value >= 0)
+            this.internalResistance = ei.value;
     }
 
     getInfo(arr: string[]): void {
@@ -218,6 +243,8 @@ export class CurrentElm extends CircuitElm {
         arr[i++] = "P = " + CircuitElm.getUnitText(this.getPower(), "W");
         if (this.isVoltageLimited())
             arr[i++] = "Vmax = " + CircuitElm.getVoltageText(this.maxVoltage);
+        if (this.internalResistance > 0)
+            arr[i++] = "Rint = " + CircuitElm.getUnitText(this.internalResistance, Locale.ohmString);
     }
 
     getVoltageDiff(): number {

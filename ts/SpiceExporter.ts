@@ -1765,7 +1765,7 @@ class NetlistWriter {
             const ref = this.ref("V");
             this.vsources.set(ce, `(-I(${ref}))`);
             const [plus, minus] = C === VoltageElm ? [n[1], n[0]] : [n[0], "0"];
-            if (C === VoltageElm && e.internalResistance > 0) {
+            if (e.internalResistance > 0) {
                 const mid = this.internalNet(ref + "_int");
                 L(ref, mid, minus, spec);
                 L("R" + ref, plus, mid, spiceValue(e.internalResistance));
@@ -1777,7 +1777,10 @@ class NetlistWriter {
         if (C === Loaded.CurrentElm) {
             if (e.isVoltageLimited())
                 this.warnings.push("current source voltage limit");
-            L(this.ref("I"), n[0], n[1], "DC", num(e.currentValue));
+            const ref = this.ref("I");
+            L(ref, n[0], n[1], "DC", num(e.currentValue));
+            if (e.internalResistance > 0)
+                L("R" + ref, n[0], n[1], spiceValue(e.internalResistance));
             return;
         }
         // a zero volt source, which SPICE can measure current through

@@ -60,6 +60,9 @@ This switches a 10 ohm load at 12 V with a MOSFET, driven with 5 V at 20 kHz:
 * `<g>` is ground. `<R>` is a voltage relative to ground with one pin, and `<v>` a voltage source
   with two. Their `wf` is the waveform: 0 DC, 1 sine, 2 square, 3 triangle, 4 sawtooth, 5 pulse.
   `maxv` is the voltage, or for others than DC the amplitude around `bias`, and `fr` the frequency.
+* Sources are ideal unless they have an internal resistance, `ir` in ohms: in series with a voltage
+  source, so its voltage sags with the current, or in parallel with a current source (`<i>`).
+  `<Battery>` also has a capacity and runs down.
 * `mo` is the name of a part's model. A model that isn't built in has to be in the file, before
   the parts using it. [LIBRARIES.md](LIBRARIES.md) describes the models.
 * `<o>` elements are scopes, and `<adj>` sliders. They refer to parts by their number
