@@ -44,6 +44,8 @@ export interface ComponentLibrary extends StoredLibrary {
     models: TypedModel[];
     // names of its models left out because there's a different one with that name
     skipped: string[];
+    // names of models that were left out because the same ones are already there
+    same: string[];
     // for a SPICE file: parameters that aren't simulated, and models that couldn't be read
     ignored: string[];
     leftOut: string[];
@@ -156,7 +158,7 @@ export class ComponentLibraries {
             });
             for (const stored of await Promise.race([ComponentLibraries.store.all(), timeout])) {
                 try {
-                    const lib: ComponentLibrary = { ...stored, models: [], skipped: [], ignored: [], leftOut: [] };
+                    const lib: ComponentLibrary = { ...stored, models: [], skipped: [], same: [], ignored: [], leftOut: [] };
                     ComponentLibraries.install(lib);
                     ComponentLibraries.libraries.push(lib);
                 } catch (e) {
@@ -183,10 +185,22 @@ export class ComponentLibraries {
         return ComponentLibraries.load(url);
     }
 
+    // add a library from a file on the user's computer.  Like with data: URLs, one with the same
+    // name is replaced
+    static async addFile(fileName: string, data: ArrayBuffer): Promise<AddResult> {
+        if (data.byteLength > ComponentLibraries.MAX_SIZE)
+            throw new Error(Locale.LS("The library is too large."));
+        const text = decodeText(data);
+        if (text.replace(/^\uFEFF/, "").trimStart().startsWith("{"))
+            throw new Error(Locale.LS("This may be a manifest, which only works by URL. Choose the library file itself."));
+        const name = parseLibrary(text).name || ComponentLibraries.fileStem(fileName);
+        return ComponentLibraries.put("data:" + name, { url: null, text, fileName });
+    }
+
     // load a library from its URL again, or if that's a manifest's, only if there's a new version
     static async update(lib: ComponentLibrary): Promise<AddResult> {
         if (lib.url === null)
-            throw new Error(Locale.LS("This library came from a data: URL, so it has no updates. Add the new version instead."));
+            throw new Error(Locale.LS("This library didn't come from a URL, so it has no updates. Add the new version instead."));
         return ComponentLibraries.load(lib.url);
     }
 
@@ -260,21 +274,23 @@ export class ComponentLibraries {
     }
 
     // add a library with this text, or replace the one with this id
-    private static async put(id: string, { url, text: rawText, manifest }:
-            { url: string | null, text: string, manifest?: LibraryManifest }): Promise<AddResult> {
+    private static async put(id: string, { url, text: rawText, manifest, fileName }:
+            { url: string | null, text: string, manifest?: LibraryManifest, fileName?: string }): Promise<AddResult> {
         if (rawText.length > ComponentLibraries.MAX_SIZE)
             throw new Error(Locale.LS("The library is too large."));
         const parsed = parseLibrary(rawText);
         const { text, root } = parsed;
-        const name = manifest?.name || parsed.name || ComponentLibraries.nameFor(manifest?.url ?? url);
+        const name = manifest?.name || parsed.name || (fileName ? ComponentLibraries.fileStem(fileName) : ComponentLibraries.nameFor(manifest?.url ?? url));
         const version = manifest?.version ?? parsed.version;
         const old = ComponentLibraries.libraries.find(l => l.id === id);
         if (old && old.text === text && old.name === name && old.version === version && old.libraryUrl === manifest?.url)
             return { library: old, status: "unchanged", saved: true };
-        const lib: ComponentLibrary = { id, url, name, version, text, loadedAt: Date.now(), models: [], skipped: [],
+        const lib: ComponentLibrary = { id, url, name, version, text, loadedAt: Date.now(), models: [], skipped: [], same: [],
                                         ignored: parsed.ignored, leftOut: parsed.leftOut };
         if (manifest)
             lib.libraryUrl = manifest.url;
+        if (fileName)
+            lib.fileName = fileName;
         // parts in the circuit may change to models made of other elements
         await CirSim.loadClassesFor(text);
         const models = readLibraryModels(new CircuitXMLDeserializer(CirSim.theApp), root);
@@ -294,7 +310,7 @@ export class ComponentLibraries {
 
         let saved = true;
         try {
-            const { models: _m, skipped: _s, ignored: _i, leftOut: _l, ...stored } = lib;
+            const { models: _m, skipped: _s, same: _e, ignored: _i, leftOut: _l, ...stored } = lib;
             await ComponentLibraries.store.put(stored);
         } catch (e) {
             CirSim.console("can't save library: " + e);
@@ -312,6 +328,7 @@ export class ComponentLibraries {
     // make a library's models available, except where there's one with that name
     private static installModels(lib: ComponentLibrary, models: TypedModel[]): void {
         lib.skipped = [];
+        lib.same = [];
         for (const tm of models) {
             const reg = tm.type.registry;
             // (a local model, which belongs to the circuit, just hides the library's)
@@ -320,13 +337,15 @@ export class ComponentLibraries {
                 lib.models.push(tm);
             } else if (differentModelNamed(tm, true))
                 lib.skipped.push(tm.model.name);
+            else if (reg.globalMap.get(tm.model.name) !== tm.model && !lib.models.some(m => m.type === tm.type && m.model.name === tm.model.name))
+                lib.same.push(tm.model.name);
         }
     }
 
     // after models were removed, other libraries' models of those names can take their place
     private static installSkipped(): void {
         for (const lib of ComponentLibraries.libraries)
-            if (lib.skipped.length > 0)
+            if (lib.skipped.length > 0 || lib.same.length > 0)
                 ComponentLibraries.install(lib);
     }
 
@@ -364,9 +383,13 @@ export class ComponentLibraries {
     private static nameFor(url: string | null): string {
         let file = "";
         try {
-            file = decodeURIComponent(new URL(url!).pathname.split("/").pop()!).replace(/\.\w+$/, "");
+            file = decodeURIComponent(new URL(url!).pathname.split("/").pop()!);
         } catch (e) {}
-        return file || Locale.LS("Unnamed library");
+        return ComponentLibraries.fileStem(file);
+    }
+
+    private static fileStem(file: string): string {
+        return file.replace(/\.\w+$/, "") || Locale.LS("Unnamed library");
     }
 
     // tells apart data: libraries without a name (FNV-1a)

@@ -108,6 +108,24 @@ describe("ComponentLibraries", () => {
         expect(bv("LD1")).toBe(40);
     });
 
+    it("adds a library from a file, and replaces it with a new version", async () => {
+        const bytes = (s: string) => new Uint8Array(Buffer.from(s, "utf8")).buffer;
+        const r = await ComponentLibraries.addFile("my parts.xml", bytes(lib(diode("LD1", 40))));
+        expect(r.status).toBe("added");
+        expect(saved.get("data:Parts")).toMatchObject({ url: null, name: "Parts", fileName: "my parts.xml" });
+        await expect(ComponentLibraries.update(r.library)).rejects.toThrow("didn't come from a URL");
+        expect((await ComponentLibraries.addFile("renamed.xml", bytes(lib(diode("LD1", 60))))).status).toBe("updated");
+        expect(ComponentLibraries.libraries.length).toBe(1);
+        expect(bv("LD1")).toBe(60);
+        // without a name of its own, it's named for its file
+        expect((await ComponentLibraries.addFile("other.v2.lib", bytes(".model LD9 D(IS=1e-9)"))).library.name).toBe("other.v2");
+        expect(ComponentLibraries.libraries.length).toBe(2);
+        await expect(ComponentLibraries.addFile("a.json", bytes(`\uFEFF {"type":"circuitjs-library"}`))).rejects.toThrow("only works by URL");
+        await expect(ComponentLibraries.addFile("a.txt", bytes("hello"))).rejects.toThrow("isn't a component library");
+        await expect(ComponentLibraries.addFile("a.txt", new ArrayBuffer(10e6 + 1))).rejects.toThrow("too large");
+        expect(ComponentLibraries.libraries.length).toBe(2);
+    });
+
     it("starts even if a saved library is broken or the storage fails", async () => {
         await ComponentLibraries.add(dataUrl(lib(diode("LD1"))));
         saved = new Map([["bad", { ...saved.get("data:Parts")!, id: "bad", text: "junk" }], ...saved]);

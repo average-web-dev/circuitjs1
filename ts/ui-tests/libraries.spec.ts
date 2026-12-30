@@ -46,6 +46,35 @@ test("a data: URL library's parts can be used, also after a reload", async ({ si
     await expect(page.locator(".itemLabel", { hasText: "Add LIBDIVIDER" }).first()).toBeAttached();
 });
 
+test("a library can be added from a file, and again after changing it", async ({ page }) => {
+    const choose = async (version: string, bv: number) => {
+        const chooser = page.waitForEvent("filechooser");
+        await dialog(page).getByRole("button", { name: "Add From File..." }).click();
+        await (await chooser).setFiles({ name: "parts.xml", mimeType: "text/xml", buffer: Buffer.from(library(version, bv)) });
+    };
+    await choose("1.0", 40);
+    await expect(status(page)).toHaveText("Added Test parts 1.0.");
+    await expect(dialog(page).locator(".libraryRow")).toContainText("Models: 2 · from the file parts.xml");
+    await expect(dialog(page).getByRole("button", { name: "Update" })).toHaveCount(0);
+    await choose("1.1", 60);
+    await expect(status(page)).toHaveText("Updated Test parts 1.1.");
+    await expect(dialog(page).locator(".libraryRow")).toHaveCount(1);
+});
+
+test("the starter library comes with the app", async ({ sim, page }) => {
+    const button = dialog(page).getByRole("button", { name: "Add Starter Library" });
+    await button.click();
+    await expect(status(page)).toHaveText(/^Added Starter Library 1\.0\./);
+    await expect(button).toBeHidden();
+    await dialog(page).getByRole("button", { name: "Update" }).click();
+    await expect(status(page)).toHaveText("Starter Library 1.0 is up to date.");
+    await dialog(page).getByRole("button", { name: "Done" }).click();
+    await sim.draw("d", 96, 96, 192, 96);
+    if (!await sim.dialog.isVisible())
+        await sim.click(144, 96);
+    await expect(sim.dialog.locator("option", { hasText: "1N5822" })).toHaveCount(1);
+});
+
 test("a library from a server can be updated and removed", async ({ page }) => {
     let text = library("1.0", 40);
     await page.route("https://parts.example/**", r => r.fulfill({ body: text, headers: { "access-control-allow-origin": "*" } }));

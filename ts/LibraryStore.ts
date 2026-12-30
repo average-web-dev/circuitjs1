@@ -21,10 +21,12 @@
 
 // a library as it's saved
 export interface StoredLibrary {
-    // the URL it's from, or for one given as a data: URL, "data:" and its name
+    // the URL it's from, or for one given as a data: URL or a file, "data:" and its name
     id: string;
-    // where to look for updates; null if it came from a data: URL
+    // where to look for updates; null if it came from a data: URL or a file
     url: string | null;
+    // the name of the file it came from, if it did
+    fileName?: string;
     // if url is that of a manifest, where the manifest says the library is
     libraryUrl?: string;
     name: string;

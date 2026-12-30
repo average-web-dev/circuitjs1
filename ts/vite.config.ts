@@ -85,7 +85,7 @@ function serveTestDirs(): Plugin {
 // nothing in the app hardcodes this name.
 const assetsDir = 'circuitjs'
 
-// After the normal build, copies circuits/, locale/, images/, setuplist.txt,
+// After the normal build, copies circuits/, locale/, images/, libraries/, setuplist.txt,
 // and font/ (the last one nested under ts/public/circuitjs/ already, since
 // it's referenced via hardcoded "circuitjs/font/..." hrefs in circuitjs.html
 // and about.html rather than ModuleBase-relative JS code) from ts/public/
@@ -99,7 +99,7 @@ function copyPublicAssets(): Plugin {
     apply: 'build',
     closeBundle() {
       const nested = path.join(tsRoot, 'dist', assetsDir)
-      for (const name of ['circuits', 'locale', 'images']) {
+      for (const name of ['circuits', 'locale', 'images', 'libraries']) {
         fs.cpSync(path.join(publicDir, name), path.join(nested, name), { recursive: true })
       }
       fs.cpSync(path.join(publicDir, 'circuitjs', 'font'), path.join(nested, 'font'), { recursive: true })

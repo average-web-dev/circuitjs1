@@ -16,10 +16,14 @@
     You should have received a copy of the GNU General Public License
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
+import { moduleBaseURL } from "./ModuleBase";
 import { Dialog } from "./Dialog";
 import { CirSim } from "./CirSim";
 import { ComponentLibraries, type AddResult, type ComponentLibrary } from "./ComponentLibraries";
 import { Locale } from "./Locale";
+
+// the manifest of the library that comes with the app
+const starterLibrary = () => new URL(moduleBaseURL + "libraries/starter.json", window.location.href).href;
 
 // lists the component libraries (see ComponentLibraries), and lets the user add, update and
 // remove them.  Names and messages from libraries are always shown as text, never as HTML.
@@ -27,6 +31,8 @@ export class ComponentLibrariesDialog extends Dialog {
     private urlInput: HTMLInputElement;
     private listEl: HTMLElement;
     private statusEl: HTMLElement;
+    private fileInput: HTMLInputElement;
+    private starterButton: HTMLButtonElement;
     private buttons: HTMLButtonElement[] = [];
     private busy = false;
 
@@ -65,6 +71,19 @@ export class ComponentLibrariesDialog extends Dialog {
         row.appendChild(this.urlInput);
         row.appendChild(this.button("Add", () => this.add()));
 
+        const more = document.createElement("div");
+        more.className = "libraryAddRow";
+        this.dialogEl.appendChild(more);
+        this.fileInput = document.createElement("input");
+        this.fileInput.type = "file";
+        this.fileInput.accept = ".xml,.txt,.lib,.mod,.model,.cir,.sp";
+        this.fileInput.hidden = true;
+        this.fileInput.onchange = () => this.addFile();
+        more.appendChild(this.fileInput);
+        more.appendChild(this.button("Add From File...", () => this.fileInput.click()));
+        this.starterButton = this.button("Add Starter Library", () => this.run(() => ComponentLibraries.add(starterLibrary())));
+        more.appendChild(this.starterButton);
+
         this.statusEl = document.createElement("div");
         this.statusEl.className = "libraryStatus";
         this.statusEl.setAttribute("role", "status");
@@ -98,6 +117,9 @@ export class ComponentLibrariesDialog extends Dialog {
             this.listEl.textContent = Locale.LS("No libraries yet.");
         for (const lib of ComponentLibraries.libraries)
             this.listEl.appendChild(this.libraryRow(lib));
+        // (it comes with the app, from its server)
+        const url = starterLibrary();
+        this.starterButton.hidden = !/^https?:/.test(url) || ComponentLibraries.libraries.some(lib => lib.url === url);
     }
 
     private libraryRow(lib: ComponentLibrary): HTMLElement {
@@ -112,7 +134,7 @@ export class ComponentLibrariesDialog extends Dialog {
         const detail = document.createElement("div");
         detail.className = "libraryDetail";
         detail.textContent = Locale.LSF("Models: %1", String(lib.models.length)) + " · " +
-            (lib.url === null ? Locale.LS("from a data: URL") : lib.url);
+            (lib.url ?? (lib.fileName ? Locale.LSF("from the file %1", lib.fileName) : Locale.LS("from a data: URL")));
         detail.title = lib.models.map(tm => tm.model.name).join(", ");
         info.appendChild(detail);
         const notes: [string, string[]][] = [
@@ -142,6 +164,14 @@ export class ComponentLibrariesDialog extends Dialog {
             this.urlInput.value = "";
             return result;
         });
+    }
+
+    private addFile(): void {
+        const file = this.fileInput.files?.[0];
+        // (so choosing the same file again, after it was changed, counts as a change)
+        this.fileInput.value = "";
+        if (file)
+            this.run(async () => ComponentLibraries.addFile(file.name, await file.arrayBuffer()));
     }
 
     private remove(lib: ComponentLibrary): void {

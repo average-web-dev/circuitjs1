@@ -4,8 +4,11 @@ A component library is a file of models (diodes, transistors, MOSFETs, relays, s
 that you add once with **Tools > Component Libraries...** and can then use in every circuit.
 It's saved in the browser (IndexedDB), so it also works offline.
 
-You can add one by
+*Add Starter Library* adds the one that comes with the app, with common parts (see below). You
+can add others by
 
+* choosing a **file** with *Add From File...*. There's nothing to update it from: choose the new
+  version, and it replaces the library with the same `name`.
 * its **URL** (`https://...`). The server has to allow other sites to load it (CORS). *Update*
   loads the file again.
 * the URL of a **manifest**, a small file that says where the library is and which version it
@@ -115,6 +118,22 @@ constant one in series, so it's right for logic level drive too. The gate charge
 the capacitances: a MOSFET's gate-drain capacitance rises a lot when it turns on, and the
 simulator's is constant. With the charge, the driver has to supply the right amount in all. The
 shape of the edges, temperature and the diode's recovery aren't simulated.
+
+## The starter library
+
+It has models of common diodes, Zener diodes, MOSFETs and transistors, made from the values in
+their manufacturers' datasheets. `ts/scripts/libraryParts.ts` has the values, and where they're
+from. To change or add parts, edit it, raise the library's version, and run
+
+```bash
+npm run libraries
+```
+
+in `ts`. (`npm run -s libraries -- --show` also shows what each model gives for the datasheet's
+values.) `scripts/libraries.test.ts` runs every model in the simulator and compares.
+
+Where a datasheet has no typical value, the maximum is used, so real parts are usually better.
+The comment before each model in the library says so.
 
 ## Names
 
