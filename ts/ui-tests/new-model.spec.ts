@@ -25,6 +25,7 @@ test("a MOSFET from a datasheet can be used, also after a reload", async ({ sim,
     await create(page).click();
     await expect(status(page)).toHaveText("Please enter a name for the model.");
     await dialog(page).getByLabel("Model Name").fill("MYFET");
+    await dialog(page).getByLabel("Channel").selectOption({ label: "P-Channel" });
     await create(page).click();
     await expect(status(page)).toContainText("Created MYFET.");
     // the same name again would replace it
@@ -37,10 +38,10 @@ test("a MOSFET from a datasheet can be used, also after a reload", async ({ sim,
     await page.waitForFunction(() => (window as any).__app?.mouse != null);
     const m = await page.evaluate(async () => {
         const app = (window as any).__app;
-        await app.constructor.preloadClass("NMosfetElm");
-        while (!app.constructor.isClassLoaded("NMosfetElm"))
+        await app.constructor.preloadClass("PMosfetElm");
+        while (!app.constructor.isClassLoaded("PMosfetElm"))
             await new Promise(r => setTimeout(r, 20));
-        const e = app.constructElement("NMosfetElm", 160, 160);
+        const e = app.constructElement("PMosfetElm", 160, 160);
         e.drag(256, 160);
         app.elmList.push(e);
         const model = e.model.constructor.registry.get("MYFET");
@@ -49,7 +50,7 @@ test("a MOSFET from a datasheet can be used, also after a reload", async ({ sim,
         return { rg: model.resG, bv: model.bodyBreakdown, nodes: e.getInternalNodeCount() };
     });
     expect(m).toEqual({ rg: 2, bv: 55, nodes: 2 });
-    expect(await sim.dump()).toMatch(/<mm nm="MYFET"[^>]* rg="2"/);
+    expect(await sim.dump()).toMatch(/<mm nm="MYFET"[^>]* ch="p"[^>]* rg="2"/);
 });
 
 test("a diode from a datasheet, and values that don't work", async ({ page }) => {

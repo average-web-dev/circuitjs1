@@ -143,3 +143,82 @@ describe("TransistorModel", () => {
         expect(e.beta).toBe(250);
     });
 });
+
+describe("models for one kind of channel", () => {
+    async function setup() {
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        await makeApp();
+        MosfetModel.registry.reset();
+        MosfetElm.lastModelName = MosfetElm.lastPModelName = "default";
+        const { JfetElm } = await import("./JfetElm");
+        const add = (name: string, channel: "" | "n" | "p", jfet = false) => {
+            const m = Object.assign(new MosfetModel(), { name, channel });
+            MosfetModel.registry.setGlobal(jfet ? m.setJfet() : m);
+            return m;
+        };
+        const models = { n: add("N1", "n"), p: add("P1", "p"), both: add("B1", ""), jn: add("JN1", "n", true), jp: add("JP1", "p", true) };
+        const offered = (e: any) => { e.getEditInfo(0); return e.models.map((m: MosfetModel) => m.name).filter((n: string) => /^[A-Z]/.test(n)); };
+        return { JfetElm, models, offered };
+    }
+    const choose = (e: any, name: string) => {
+        const ei = e.getEditInfo(0);
+        const i = e.models.findIndex((m: MosfetModel) => m.name === name);
+        e.setEditValue(0, { ...ei, choice: { getSelectedIndex: () => i } });
+    };
+
+    it("are only offered for that kind", async () => {
+        const { JfetElm, offered } = await setup();
+        expect(offered(new MosfetElm(0, 0, false))).toEqual(["B1", "N1"]);
+        expect(offered(new MosfetElm(0, 0, true))).toEqual(["B1", "P1"]);
+        expect(offered(new JfetElm(0, 0, false))).toEqual(["JN1"]);
+        expect(offered(new JfetElm(0, 0, true))).toEqual(["JP1"]);
+    });
+
+    it("still work in a circuit that has one in the other kind", async () => {
+        const { models, offered } = await setup();
+        const e: any = new MosfetElm(0, 0, false);
+        e.newModelCreated(models.p);
+        expect(e.model).toBe(models.p);
+        expect(offered(e)).toEqual(["B1", "N1", "P1"]);
+        choose(e, "N1");
+        expect(offered(e)).toEqual(["B1", "N1"]);
+    });
+
+    it("don't become the other kind's model for new parts", async () => {
+        const { models } = await setup();
+        choose(new MosfetElm(0, 0, false), "N1");
+        expect(new MosfetElm(0, 0, false).modelName).toBe("N1");
+        expect(new MosfetElm(0, 0, true).modelName).toBe("default");
+        choose(new MosfetElm(0, 0, true), "P1");
+        expect(new MosfetElm(0, 0, true).modelName).toBe("P1");
+        expect(new MosfetElm(0, 0, false).modelName).toBe("N1");
+        // even if it's changed to one for the other
+        models.n.channel = "p";
+        expect(new MosfetElm(0, 0, false).modelName).toBe("default");
+        MosfetElm.lastModelName = MosfetElm.lastPModelName = "default";
+    });
+
+    it("are saved, copied and edited", async () => {
+        const { models } = await setup();
+        const xml = (m: MosfetModel) => {
+            const doc = new DOMParser().parseFromString("<cir/>", "text/xml");
+            m.dumpXml(doc);
+            return doc.documentElement.firstElementChild!;
+        };
+        expect(xml(models.p).getAttribute("ch")).toBe("p");
+        expect(xml(models.both).hasAttribute("ch")).toBe(false);
+        for (const [ch, want] of [["p", "p"], ["n", "n"], ["x", ""], ["", ""]] as const) {
+            const elem = xml(models.both);
+            elem.setAttribute("ch", ch);
+            const d = new CircuitXMLDeserializer(CirSim.theApp);
+            d.parseChildElement(elem);
+            const m = new MosfetModel();
+            m.undumpXml(d);
+            expect(m.channel).toBe(want);
+        }
+        expect(new MosfetModel(models.p).channel).toBe("p");
+        // and an old circuit's part never gets one of them
+        Object.assign(models.p, { threshold: 7, beta: 8 });
+        expect(MosfetModel.getModelWithParameters(7, 8, false, true, true, false, false, false)).not.toBe(models.p);
+    });
+});

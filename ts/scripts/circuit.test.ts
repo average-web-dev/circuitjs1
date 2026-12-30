@@ -47,6 +47,9 @@ suite("circuit tool", () => {
         expect(problems).toEqual(["#1.0 at 96,0 is in the middle of wire #0, which doesn't connect them: split the wire there"]);
         expect(notes.join("\n")).toMatch(/#1\.1 at 96,96 isn't connected[^]*no ground/);
         expect(check(await open(circuit(DIVIDER)))).toEqual({ problems: [], notes: [] });
+        const fet = (f: number) => circuit(`<mm nm="PM" f="0" ch="p" vt="2" be="1" sb="1" bd="1"/><f x="0 0 96 0" f="${f}" mo="PM"/><g x="0 0 0 32" f="0"/>`);
+        expect(check(await open(fet(0))).notes.join("\n")).toMatch("#0 is n channel, but its model PM is for p channel");
+        expect(check(await open(fet(1))).notes.join()).not.toMatch(/channel/);
     });
 
     it("reports a simulation that fails", async () => {

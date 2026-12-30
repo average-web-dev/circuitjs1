@@ -53,35 +53,35 @@ const PARTS: Part[] = [
 
     // ---- MOSFETs, n channel
     { name: "2N7000", source: "onsemi NDS7002A/D, Rev. 11",
-      mosfet: { vth: 2.1, ron: [{ r: 1.2, vgs: 10 }, { r: 1.8, vgs: 4.5 }], ciss: 20e-12, coss: 11e-12, crss: 4e-12, vdss: 60 } },
+      mosfet: { channel: "n", vth: 2.1, ron: [{ r: 1.2, vgs: 10 }, { r: 1.8, vgs: 4.5 }], ciss: 20e-12, coss: 11e-12, crss: 4e-12, vdss: 60 } },
     { name: "2N7002", source: "onsemi NDS7002A/D, Rev. 11",
-      mosfet: { vth: 2.1, ron: [{ r: 1.2, vgs: 10 }, { r: 1.7, vgs: 5 }], ciss: 20e-12, coss: 11e-12, crss: 4e-12, vdss: 60,
+      mosfet: { channel: "n", vth: 2.1, ron: [{ r: 1.2, vgs: 10 }, { r: 1.7, vgs: 5 }], ciss: 20e-12, coss: 11e-12, crss: 4e-12, vdss: 60,
                 vsd: .88, vsdCurrent: .115 } },
     { name: "AO3400A", source: "Alpha and Omega AO3400A, Rev. 3.1",
-      mosfet: { vth: 1.05, ron: [{ r: .018, vgs: 10 }, { r: .024, vgs: 2.5 }], gateResistance: 3, coss: 75e-12, crss: 50e-12, ciss: 630e-12,
+      mosfet: { channel: "n", vth: 1.05, ron: [{ r: .018, vgs: 10 }, { r: .024, vgs: 2.5 }], gateResistance: 3, coss: 75e-12, crss: 50e-12, ciss: 630e-12,
                 qg: 6e-9, qgVgs: 4.5, qgd: 1.8e-9, qgVds: 15, vdss: 30, vsd: .7, vsdCurrent: 1 } },
     { name: "IRFZ44N", source: "Infineon IRFZ44NPbF, Rev. 2.1", note: WORST,
-      mosfet: { vth: 3, ron: [{ r: .0175, vgs: 10 }], ciss: 1470e-12, coss: 360e-12, crss: 88e-12,
+      mosfet: { channel: "n", vth: 3, ron: [{ r: .0175, vgs: 10 }], ciss: 1470e-12, coss: 360e-12, crss: 88e-12,
                 qg: 63e-9, qgVgs: 10, qgd: 23e-9, qgVds: 44, vdss: 55, vsd: 1.3, vsdCurrent: 25 } },
     { name: "IRLZ44N", source: "Infineon IRLZ44NPbF, Rev. 2.1", note: WORST,
-      mosfet: { vth: 1.5, ron: [{ r: .022, vgs: 10 }, { r: .025, vgs: 5 }], ciss: 1700e-12, coss: 400e-12, crss: 150e-12,
+      mosfet: { channel: "n", vth: 1.5, ron: [{ r: .022, vgs: 10 }, { r: .025, vgs: 5 }], ciss: 1700e-12, coss: 400e-12, crss: 150e-12,
                 qg: 48e-9, qgVgs: 5, qgd: 25e-9, qgVds: 44, vdss: 55, vsd: 1.3, vsdCurrent: 25 } },
     { name: "IRF540N", source: "Infineon IRF540NPbF, Rev. 2.1", note: WORST,
-      mosfet: { vth: 3, ron: [{ r: .044, vgs: 10 }], gfs: 21, gfsCurrent: 16, ciss: 1960e-12, coss: 250e-12, crss: 40e-12,
+      mosfet: { channel: "n", vth: 3, ron: [{ r: .044, vgs: 10 }], gfs: 21, gfsCurrent: 16, ciss: 1960e-12, coss: 250e-12, crss: 40e-12,
                 qg: 71e-9, qgVgs: 10, qgd: 21e-9, qgVds: 80, vdss: 100, vsd: 1.2, vsdCurrent: 16 } },
     { name: "IRLB8721", source: "International Rectifier PD-97390",
-      mosfet: { vth: 1.8, ron: [{ r: .0065, vgs: 10 }, { r: .0131, vgs: 4.5 }], gateResistance: 2.3, ciss: 1077e-12, coss: 360e-12, crss: 110e-12,
+      mosfet: { channel: "n", vth: 1.8, ron: [{ r: .0065, vgs: 10 }, { r: .0131, vgs: 4.5 }], gateResistance: 2.3, ciss: 1077e-12, coss: 360e-12, crss: 110e-12,
                 qg: 7.6e-9, qgVgs: 4.5, qgd: 3.4e-9, qgVds: 15, vdss: 30, vsd: 1, vsdCurrent: 25 } },
 
     // ---- MOSFETs, p channel
     { name: "AO3401A", source: "Alpha and Omega AO3401A, Rev. 3.1",
-      mosfet: { vth: .9, ron: [{ r: .041, vgs: 10 }, { r: .06, vgs: 2.5 }], gateResistance: 7.8, ciss: 645e-12, coss: 80e-12, crss: 55e-12,
+      mosfet: { channel: "p", vth: .9, ron: [{ r: .041, vgs: 10 }, { r: .06, vgs: 2.5 }], gateResistance: 7.8, ciss: 645e-12, coss: 80e-12, crss: 55e-12,
                 qg: 7e-9, qgVgs: 4.5, qgd: 2.5e-9, qgVds: 15, vdss: 30, vsd: .7, vsdCurrent: 1 } },
     { name: "IRF9540N", source: "Infineon IRF9540NPbF, Rev. 2.1", note: WORST,
-      mosfet: { vth: 3, ron: [{ r: .117, vgs: 10 }], gfs: 5.3, gfsCurrent: 11, ciss: 1300e-12, coss: 400e-12, crss: 240e-12,
+      mosfet: { channel: "p", vth: 3, ron: [{ r: .117, vgs: 10 }], gfs: 5.3, gfsCurrent: 11, ciss: 1300e-12, coss: 400e-12, crss: 240e-12,
                 qg: 97e-9, qgVgs: 10, qgd: 51e-9, qgVds: 80, vdss: 100, vsd: 1.6, vsdCurrent: 11 } },
     { name: "IRF4905", source: "Infineon IRF4905PbF, Rev. 2.2", note: WORST,
-      mosfet: { vth: 3, ron: [{ r: .02, vgs: 10 }], ciss: 3400e-12, coss: 1400e-12, crss: 640e-12,
+      mosfet: { channel: "p", vth: 3, ron: [{ r: .02, vgs: 10 }], ciss: 3400e-12, coss: 1400e-12, crss: 640e-12,
                 qg: 180e-9, qgVgs: 10, qgd: 86e-9, qgVds: 44, vdss: 55, vsd: 1.6, vsdCurrent: 38 } },
 
     // ---- bipolar transistors
@@ -106,7 +106,7 @@ const pick = (names: string) => names.split(" ").map(n => {
 
 // (raise the version when a library changes, so Update notices)
 export const LIBRARIES: LibrarySource[] = [
-    { file: "ts/public/libraries/starter.xml", manifest: "ts/public/libraries/starter.json", name: "Starter Library", version: "1.0",
+    { file: "ts/public/libraries/starter.xml", manifest: "ts/public/libraries/starter.json", name: "Starter Library", version: "1.1",
       parts: pick("1N4007 UF4007 1N5817 1N5819 1N5822 BAT54 BZX79-C3V3 BZX79-C5V1 BZX79-C12 BZX79-C15 " +
                   "2N7000 2N7002 AO3400A IRFZ44N IRLZ44N IRF540N IRLB8721 AO3401A IRF9540N IRF4905 BC547B BC557B 2N3904 2N3906") },
 ];

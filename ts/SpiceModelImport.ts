@@ -208,6 +208,7 @@ function makeMosfet(p: Params, pChannel: boolean): MosfetModel | string {
     const tox = p.get("TOX", 1e-7);
     const kp = p.get("KP", p.has("TOX") || p.has("UO") ? p.get("UO U0", 600) * 1e-4 * 3.9 * 8.854e-12 / tox : 2e-5);
     const m = new MosfetModel();
+    m.channel = pChannel ? "p" : "n";
     m.threshold = p.get("VTO VT0", 0) * (pChannel ? -1 : 1);
     m.beta = kp * w / l;
     m.lambda = Math.max(p.get("LAMBDA", 0), 0);
@@ -227,6 +228,7 @@ function makeMosfet(p: Params, pChannel: boolean): MosfetModel | string {
 function makeVdmos(p: Params, card: Card): MosfetModel | string {
     const pChannel = card.flags.has("PCHAN");
     const m = new MosfetModel();
+    m.channel = pChannel ? "p" : "n";
     m.threshold = p.get("VTO VTH0 VT0", 0) * (pChannel ? -1 : 1);
     m.beta = p.get("KP", 1);
     m.lambda = Math.max(p.get("LAMBDA", 0), 0);
@@ -242,9 +244,10 @@ function makeVdmos(p: Params, card: Card): MosfetModel | string {
 }
 
 // our beta is twice SPICE's
-function makeJfet(p: Params): MosfetModel | string {
+function makeJfet(p: Params, pChannel: boolean): MosfetModel | string {
     const m = new MosfetModel().setJfet();
     m.showBulk = m.bodyDiode = false;
+    m.channel = pChannel ? "p" : "n";
     m.threshold = p.get("VTO VT0", -2);
     m.beta = 2 * p.get("BETA", 1e-4);
     m.lambda = Math.max(p.get("LAMBDA", 0), 0);
@@ -278,7 +281,7 @@ export function importSpiceModels(text: string): SpiceImport {
             : k === "NPN" || k === "PNP" ? makeBjt(p)
             : k === "NMOS" || k === "PMOS" ? makeMosfet(p, k === "PMOS")
             : k === "VDMOS" ? makeVdmos(p, card)
-            : k === "NJF" || k === "PJF" ? makeJfet(p)
+            : k === "NJF" || k === "PJF" ? makeJfet(p, k === "PJF")
             : "";
         if (typeof m === "string") {
             result.leftOut.push(`${card.name} (${[k, m].filter(s => s).join(" ")})`);

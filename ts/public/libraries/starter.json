@@ -1,6 +1,6 @@
 {
   "type": "circuitjs-library",
   "name": "Starter Library",
-  "version": "1.0",
+  "version": "1.1",
   "library": "starter.xml"
 }
