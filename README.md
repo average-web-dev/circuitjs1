@@ -43,7 +43,8 @@ CircuitJS1, it is licensed under the GNU GPL, version 2 or later.
 ## Component libraries
 
 Files of models (diodes, transistors, MOSFETs, subcircuits, ...) can be added by URL or data: URL
-with Tools > Component Libraries..., and are then available in every circuit. See
+with Tools > Component Libraries..., and are then available in every circuit. Tools > New Model From
+Datasheet... makes models from datasheet values or SPICE `.model` lines. See
 [LIBRARIES.md](LIBRARIES.md) for how to use them and their format.
 
 ## Building the web application

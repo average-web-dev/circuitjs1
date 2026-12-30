@@ -132,6 +132,10 @@ export class CommandManager {
             CirSim.dialogShowing = new (window as any).ModelManagerDialog(this.app);
             CirSim.dialogShowing.show();
         }
+        if (item == "newmodel") {
+            CirSim.dialogShowing = new (window as any).NewModelDialog();
+            CirSim.dialogShowing.show();
+        }
         if (item == "libraries") {
             CirSim.dialogShowing = new (window as any).ComponentLibrariesDialog();
             CirSim.dialogShowing.show();

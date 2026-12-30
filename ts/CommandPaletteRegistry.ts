@@ -270,6 +270,7 @@ export class CommandPaletteRegistry {
         CommandPaletteRegistry.add("tools:duplicateMultiple", "Duplicate Multiple...", "Tools", "duplicate multiple copies array repeat", "tools", "duplicateMultiple");
         CommandPaletteRegistry.add("tools:convertWires", "Convert Wires to Routed Wires", "Tools", "convert wires routed", "tools", "convertWires");
         CommandPaletteRegistry.add("tools:modelmanager", "Model Manager", "Tools", "model manager subcircuit diode transistor", "tools", "modelmanager");
+        CommandPaletteRegistry.add("tools:newmodel", "New Model From Datasheet", "Tools", "new model datasheet mosfet diode zener led schottky spice import .model", "tools", "newmodel");
         CommandPaletteRegistry.add("tools:libraries", "Component Libraries", "Tools", "component library libraries parts models url import", "tools", "libraries");
 
         CommandPaletteRegistry.add("key:runstop", "Run/Stop Simulation", "Simulation", "run stop pause start simulation", "key", "runstop");

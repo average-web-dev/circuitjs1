@@ -115,11 +115,19 @@ export class ComponentLibrariesDialog extends Dialog {
             (lib.url === null ? Locale.LS("from a data: URL") : lib.url);
         detail.title = lib.models.map(tm => tm.model.name).join(", ");
         info.appendChild(detail);
-        if (lib.skipped.length > 0) {
-            const skipped = document.createElement("div");
-            skipped.className = "libraryDetail";
-            skipped.textContent = Locale.LS("Left out, because there are other models with these names: ") + lib.skipped.join(", ");
-            info.appendChild(skipped);
+        const notes: [string, string[]][] = [
+            ["Left out, because there are other models with these names: ", lib.skipped],
+            ["Left out, because they can't be imported: ", lib.leftOut],
+            ["SPICE parameters that aren't simulated: ", lib.ignored],
+        ];
+        for (const [text, names] of notes) {
+            if (names.length === 0)
+                continue;
+            const note = document.createElement("div");
+            note.className = "libraryDetail libraryNote";
+            note.textContent = Locale.LS(text) + names.join(", ");
+            note.title = names.join(", ");
+            info.appendChild(note);
         }
         row.appendChild(info);
         if (lib.url !== null)

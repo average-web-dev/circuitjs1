@@ -16,9 +16,10 @@
     You should have received a copy of the GNU General Public License
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
-// Component libraries: model library files (see dumpModelLibrary) added by URL, or as a data:
-// URL holding the file itself.  They're saved in the browser, so their models are there in
-// every session, also offline, until the library is removed.
+// Component libraries: model library files (see dumpModelLibrary) or SPICE files with .model
+// lines (see SpiceModelImport), added by URL, or as a data: URL holding the file itself.
+// They're saved in the browser, so their models are there in every session, also offline, until
+// the library is removed.
 //
 // A library's models are global models (see ModelRegistry) that aren't saved one by one.  They
 // never replace a model that's already there (built in, saved by the user, or from another
@@ -34,6 +35,7 @@ import { HookRegistry } from "./HookRegistry";
 import { IndexedDBLibraryStore, type LibraryStore, type StoredLibrary } from "./LibraryStore";
 import { Locale } from "./Locale";
 import type { RegistryModel } from "./ModelRegistry";
+import { isSpice, spiceToLibrary } from "./SpiceModelImport";
 import { differentModelNamed, getModelsInUse, modelUsers, readLibraryModels, type TypedModel } from "./ModelTypes";
 
 // a library that's been loaded into this session
@@ -42,6 +44,9 @@ export interface ComponentLibrary extends StoredLibrary {
     models: TypedModel[];
     // names of its models left out because there's a different one with that name
     skipped: string[];
+    // for a SPICE file: parameters that aren't simulated, and models that couldn't be read
+    ignored: string[];
+    leftOut: string[];
 }
 
 export interface LibraryManifest {
@@ -55,6 +60,8 @@ interface ParsedLibrary {
     root: Element;
     name: string;
     version: string;
+    ignored: string[];
+    leftOut: string[];
 }
 
 export interface AddResult {
@@ -87,6 +94,8 @@ export function parseLibrary(text: string): ParsedLibrary {
     const notLibrary = () => new Error(Locale.LS("This isn't a component library."));
     // the app recognizes a library by how it starts, so drop what may come before that
     text = text.replace(/^\uFEFF/, "");
+    if (isSpice(text))
+        return { text, name: "", version: "", ...spiceToLibrary(text) };
     text = text.trimStart().replace(/^<\?xml[^>]*\?>\s*/, "");
     if (!/^<cir\b[^>]*\b(sub)?lib="1"/.test(text))
         throw notLibrary();
@@ -99,7 +108,8 @@ export function parseLibrary(text: string): ParsedLibrary {
     } catch (e) {
         throw notLibrary();
     }
-    return { text, root, name: (root.getAttribute("name") ?? "").trim(), version: (root.getAttribute("version") ?? "").trim() };
+    return { text, root, name: (root.getAttribute("name") ?? "").trim(), version: (root.getAttribute("version") ?? "").trim(),
+             ignored: [], leftOut: [] };
 }
 
 // read a manifest, whose addresses are relative to its own.  null if this isn't one
@@ -120,6 +130,14 @@ export function parseManifest(text: string, base: string): LibraryManifest | nul
     throw new Error(Locale.LS("This library manifest isn't valid."));
 }
 
+// decode a file: UTF-8, or UTF-16, which SPICE libraries may be in
+function decodeText(data: ArrayBuffer): string {
+    const b = new Uint8Array(data);
+    const encoding = b[0] === 0xFE && b[1] === 0xFF ? "utf-16be"
+        : (b[0] === 0xFF && b[1] === 0xFE) || (b.length > 1 && b[0] !== 0 && b[1] === 0) ? "utf-16le" : "utf-8";
+    return new TextDecoder(encoding).decode(b);
+}
+
 export class ComponentLibraries {
     static readonly MAX_SIZE = 10e6;    // bytes
     static readonly FETCH_TIMEOUT = 30000;
@@ -138,7 +156,7 @@ export class ComponentLibraries {
             });
             for (const stored of await Promise.race([ComponentLibraries.store.all(), timeout])) {
                 try {
-                    const lib: ComponentLibrary = { ...stored, models: [], skipped: [] };
+                    const lib: ComponentLibrary = { ...stored, models: [], skipped: [], ignored: [], leftOut: [] };
                     ComponentLibraries.install(lib);
                     ComponentLibraries.libraries.push(lib);
                 } catch (e) {
@@ -229,7 +247,7 @@ export class ComponentLibraries {
                                           signal: AbortSignal.timeout(ComponentLibraries.FETCH_TIMEOUT) });
             if (response.ok && Number(response.headers.get("content-length") ?? 0) > ComponentLibraries.MAX_SIZE)
                 throw tooBig();
-            text = response.ok ? await response.text() : "";
+            text = response.ok ? decodeText(await response.arrayBuffer()) : "";
         } catch (e) {
             if (e instanceof Error && e.message === tooBig().message)
                 throw e;
@@ -253,7 +271,8 @@ export class ComponentLibraries {
         const old = ComponentLibraries.libraries.find(l => l.id === id);
         if (old && old.text === text && old.name === name && old.version === version && old.libraryUrl === manifest?.url)
             return { library: old, status: "unchanged", saved: true };
-        const lib: ComponentLibrary = { id, url, name, version, text, loadedAt: Date.now(), models: [], skipped: [] };
+        const lib: ComponentLibrary = { id, url, name, version, text, loadedAt: Date.now(), models: [], skipped: [],
+                                        ignored: parsed.ignored, leftOut: parsed.leftOut };
         if (manifest)
             lib.libraryUrl = manifest.url;
         // parts in the circuit may change to models made of other elements
@@ -275,7 +294,7 @@ export class ComponentLibraries {
 
         let saved = true;
         try {
-            const { models: _m, skipped: _s, ...stored } = lib;
+            const { models: _m, skipped: _s, ignored: _i, leftOut: _l, ...stored } = lib;
             await ComponentLibraries.store.put(stored);
         } catch (e) {
             CirSim.console("can't save library: " + e);
@@ -285,8 +304,9 @@ export class ComponentLibraries {
     }
 
     private static install(lib: ComponentLibrary): void {
-        ComponentLibraries.installModels(lib,
-            readLibraryModels(new CircuitXMLDeserializer(CirSim.theApp), parseLibrary(lib.text).root));
+        const { root, ignored, leftOut } = parseLibrary(lib.text);
+        Object.assign(lib, { ignored, leftOut });
+        ComponentLibraries.installModels(lib, readLibraryModels(new CircuitXMLDeserializer(CirSim.theApp), root));
     }
 
     // make a library's models available, except where there's one with that name

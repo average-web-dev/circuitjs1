@@ -69,15 +69,16 @@ Values are plain numbers in SI units: `4.5e-12`, not `4.5p`.
 | Element | Model | Attributes |
 |---|---|---|
 | `dm` | diode, Zener, LED | `is` saturation current, `rs` series resistance, `n` emission coefficient, `bv` breakdown voltage (0 = none), `fi` forward current rating |
-| `tm` | bipolar transistor | `is` saturation current (required), `nf` `nr` emission coefficients, `br` reverse beta, `vaf` `var` **1 /** Early voltage, `ikf` `ikr` **1 /** roll-off current, `ise` `ne` `isc` `nc` leakage, `cje` `vje` `mje` `cjc` `vjc` `mjc` junction capacitances, `tf` `tr` transit times |
-| `mm` | MOSFET, or JFET with `f="1"` | `vt` threshold voltage, `be` beta (A/V²), `la` lambda (1/V), `cgs` `cgd` capacitances, `sb` show bulk, `bd` body diode, `bt` body terminal, `dsy` digital symbol, `sbd` show body diode |
+| `tm` | bipolar transistor | `is` saturation current (required), `nf` `nr` emission coefficients, `bf` `br` forward and reverse beta, `vaf` `var` **1 /** Early voltage, `ikf` `ikr` **1 /** roll-off current, `ise` `ne` `isc` `nc` leakage, `cje` `vje` `mje` `cjc` `vjc` `mjc` junction capacitances, `tf` `tr` transit times |
+| `mm` | MOSFET, or JFET with `f="1"` | `vt` threshold voltage, `be` beta (A/V²), `la` lambda (1/V), `cgs` `cgd` `cds` capacitances, `rd` `rg` series resistances in the drain and gate, `dis` `dn` `dbv` saturation current, emission coefficient and breakdown voltage of the body diode, `sb` show bulk, `bd` body diode, `bt` body terminal, `dsy` digital symbol, `sbd` show body diode |
 | `rlm` | relay | `in` inductance, `coR` coil resistance, `on` `of` on and off current, `ron` `rof` contact resistances, `sw` switching time, `po` poles, `cs` coil style |
 | `clm` | custom logic | `in` `o` inputs and outputs (comma separated), `if` info text; the rules are the element's text |
 | `plm` | pin layout of a chip | made with the pin layout editor |
 | `ccm` | subcircuit | see below |
 
-`f` holds flags, normally `0`. A transistor's gain (hFE), and whether it's NPN or PNP or a
-MOSFET is N or P channel, is set on the part in the circuit and isn't part of its model.
+`f` holds flags, normally `0`. Whether a transistor is NPN or PNP, or a MOSFET N or P channel, is
+set by the part in the circuit and isn't part of its model. Each transistor also has its own gain
+(hFE). It's set to the model's `bf` when you choose the model for it, if there is one.
 
 A subcircuit (`ccm`) is `sx` by `sy` units in size. Each `ext` is a pin: its name `nm`, the node
 `nd` it's connected to, its side `sd` (0 top, 1 bottom, 2 left, 3 right) and its position `ps`
@@ -85,6 +86,35 @@ along that side. The other elements are the parts inside, written as in a circui
 `nn`, the nodes their terminals are connected to, in place of a position. Node 0 is ground.
 `mo` names the model of a part. It's much easier to draw a subcircuit and export it than to
 write one by hand.
+
+## SPICE files
+
+A library can also be a SPICE file (often `.lib` or `.mod`) with `.model` lines, by URL, data: URL
+or manifest. These can be read:
+
+| SPICE | Notes |
+|---|---|
+| `D` | not capacitance and recovery time (`CJO`, `TT`) |
+| `NPN`, `PNP` | not the resistances (`RB`, `RC`, `RE`) |
+| `NMOS`, `PMOS` | only `LEVEL=1` |
+| `VDMOS` | its capacitances change with the voltage, but ours are constant. The averages for switching half the rated voltage (`Vds`, or else `BV`) are used |
+| `NJF`, `PJF` | not the resistances |
+
+`.subckt` definitions can't be read, and models inside them are left out. Many manufacturers'
+power MOSFETs are like that. The dialog shows what was left out, and which parameters aren't
+simulated.
+
+## Models from datasheets
+
+**Tools > New Model From Datasheet...** works out a diode or MOSFET model from a datasheet's
+values, and shows what the model gives for each of them. It also takes `.model` lines. To put such
+models in a library, export them with the Model Manager.
+
+For a MOSFET, two on resistances (say at 10 V and 4.5 V) tell the channel's resistance from the
+constant one in series, so it's right for logic level drive too. The gate charge is better than
+the capacitances: a MOSFET's gate-drain capacitance rises a lot when it turns on, and the
+simulator's is constant. With the charge, the driver has to supply the right amount in all. The
+shape of the edges, temperature and the diode's recovery aren't simulated.
 
 ## Names
 

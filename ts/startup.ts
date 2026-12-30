@@ -20,6 +20,7 @@ import "./ScopePropertiesDialog";
 import "./ShortcutsDialog";
 import "./ModelManagerDialog";
 import "./ComponentLibrariesDialog";
+import "./NewModelDialog";
 import "./ExportAsUrlDialog";
 import "./ExportAsImageDialog";
 import "./ScopeExportImageDialog";

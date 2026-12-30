@@ -272,6 +272,24 @@ describe("ComponentLibraries", () => {
         });
     });
 
+    it("takes SPICE files", async () => {
+        serve(".model LD1 D(IS=1n N=1.8 BV=40 CJO=2p)\n.subckt X1 1 2\n.ends\n");
+        const l = (await ComponentLibraries.add("https://parts.example/diodes.lib")).library;
+        expect([l.name, l.ignored, l.leftOut, bv("LD1")]).toEqual(["diodes", ["CJO"], ["X1 (.subckt)"], 40]);
+        expect(saved.get(l.id)).not.toHaveProperty("ignored");
+        ComponentLibraries.libraries = [];
+        DiodeModel.registry.reset();
+        await ComponentLibraries.loadSaved();
+        expect([ComponentLibraries.libraries[0]!.ignored, bv("LD1")]).toEqual([["CJO"], 40]);
+        // LTspice's own are in UTF-16
+        const text = ".model LD16 D(IS=1n BV=16)\n";
+        vi.stubGlobal("fetch", async () => new Response(new Uint8Array(Buffer.from(text, "utf16le"))));
+        await ComponentLibraries.add("https://parts.example/standard.dio");
+        expect(bv("LD16")).toBe(16);
+        serve(".subckt X1 1 2\n.model D1 D(IS=1n)\n.ends\n");
+        await expect(ComponentLibraries.add("https://parts.example/x.lib")).rejects.toThrow("X1 (.subckt)");
+    });
+
     it("only takes http(s) and data: URLs", async () => {
         const f = serve(lib(diode("LD1")));
         for (const u of ["", "javascript:alert(1)", "file:///etc/passwd", "blob:https://x/1"])
