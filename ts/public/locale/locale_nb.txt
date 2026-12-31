@@ -1959,3 +1959,6 @@
 "Edit Time Step"="Rediger tidssteg"
 "always"="alltid"
 "must be positive"="må være positiv"
+"Parts Panel"="Komponentpanel"
+"words:add"="Legg til"
+"Parts"="Komponenter"

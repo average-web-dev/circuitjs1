@@ -1055,6 +1055,8 @@
 "Parallel-In Serial-Out"
 "Parity Generator"
 "Parse error in expression"
+"Parts"
+"Parts Panel"
 "Passive Components"
 "Passive Filters"
 "Paste"

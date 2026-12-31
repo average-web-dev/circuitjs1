@@ -1967,3 +1967,6 @@
 "Edit Time Step"="编辑时间步长"
 "always"="总是"
 "must be positive"="必须为正数"
+"Parts Panel"="元件面板"
+"words:add"="添加"
+"Parts"="元件"

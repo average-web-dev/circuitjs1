@@ -37,6 +37,7 @@ import { SubcircuitModel } from "./SubcircuitModel";
 import { CircuitLoader } from "./CircuitLoader";
 import { EditSubcircuitModelDialog } from "./EditSubcircuitModelDialog";
 import { KeyNames } from "./KeyNames";
+import { PartsPanel } from "./PartsPanel";
 import { Toolbar } from "./Toolbar";
 import { SubcircuitBar } from "./SubcircuitBar";
 import { MyCommand } from "./MyCommand";
@@ -287,6 +288,7 @@ export class UIManager {
     layoutPanel: HTMLElement;
     verticalPanel: HTMLElement;
     canvasWrapper: HTMLElement;
+    partsPanel: PartsPanel;
     buttonPanel: HTMLElement;
     mainMenuItems: CheckboxMenuItem[] = [];
     mainMenuItemNames: string[] = [];
@@ -467,6 +469,10 @@ export class UIManager {
             (this.app as any).startCircuitLink == null;
         // toolbar=true/false in the URL overrides all that
         this.menus.toolbarCheckItem.setState(qp.getBooleanValue("toolbar", showToolbar));
+        // the parts panel starts like it was left, or open if there's plenty of room.  Pages that
+        // show a circuit without the toolbar don't get it either.
+        const showParts = showToolbar && this.getOptionFromStorage("partsPanel", window.innerWidth >= 1000);
+        this.menus.partsPanelCheckItem.setState(!this.hideMenu && qp.getBooleanValue("parts", showParts));
         this.app.showPropsOnCreate = this.getOptionFromStorage("showPropsOnCreate", false);
         this.app.showPropsOnClick = this.getOptionFromStorage("showPropsOnClick", true);
         this.menus.crossHairCheckItem.setState(this.getOptionFromStorage("crossHair", false));
@@ -475,6 +481,7 @@ export class UIManager {
             execute: () => {
                 this.setOptionInStorage("euroResistors", this.menus.euroResistorCheckItem.getState());
                 this.toolbar.setEuroResistors(this.menus.euroResistorCheckItem.getState());
+                this.partsPanel.redrawIcons();
             }
         });
         this.menus.showOhmCheckItem.setState(showOhm);
@@ -560,7 +567,12 @@ export class UIManager {
         this.toolbar.element.style.overflow = 'hidden';
         this.layoutPanel.appendChild(this.toolbar.element);
 
-        // canvas wrapper: fills space below toolbar, left of sidebar
+        // parts panel: left strip from below the toolbar to the bottom
+        this.partsPanel = new PartsPanel(this.app);
+        this.partsPanel.element.style.width = PartsPanel.WIDTH + 'px';
+        this.layoutPanel.appendChild(this.partsPanel.element);
+
+        // canvas wrapper: fills space below toolbar, between parts panel and sidebar
         this.canvasWrapper = document.createElement('div');
         this.canvasWrapper.className = 'canvasWrapper';
         this.canvasWrapper.style.cssText =
@@ -604,6 +616,7 @@ export class UIManager {
         this.subcircuitBar = new SubcircuitBar();
         document.body.appendChild(this.subcircuitBar.element);
 
+        this.setPartsPanel(false);
         this.setToolbar(); // calls setCanvasSize()
         this.verticalPanel.appendChild(this.buttonPanel);
 
@@ -732,6 +745,7 @@ export class UIManager {
         expectedHeight -= (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT);
         if (!this.app.isMobile(this.sidePanelCheckboxLabel))
             expectedWidth -= UIManager.VERTICALPANELWIDTH;
+        expectedWidth -= this.partsPanel.getWidth();
         if (this.menus.toolbarCheckItem.getState())
             expectedHeight -= UIManager.TOOLBARHEIGHT;
         expectedWidth  = Math.max(expectedWidth,  0);
@@ -748,6 +762,9 @@ export class UIManager {
 
         if (!this.app.isMobile(this.sidePanelCheckboxLabel))
             width -= UIManager.VERTICALPANELWIDTH;
+        const left = this.partsPanel.getWidth();
+        width -= left;
+        this.canvasWrapper.style.left = left + 'px';
         if (this.menus.toolbarCheckItem.getState())
             height -= UIManager.TOOLBARHEIGHT;
 
@@ -770,7 +787,7 @@ export class UIManager {
         if (this.subcircuitBar) {
             const barTop = (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT) +
                 (this.menus.toolbarCheckItem.getState() ? UIManager.TOOLBARHEIGHT : 0);
-            this.subcircuitBar.updatePosition(0, barTop, width);
+            this.subcircuitBar.updatePosition(left, barTop, width);
         }
 
         // center circuit if we have no transform, or if a resize happened in the last second
@@ -901,6 +918,7 @@ export class UIManager {
         perfmon.startContext("updateCircuit()");
 
         this.checkCanvasSize();
+        this.partsPanel.update();
 
         // analyze and run a batch of time steps; while a test runs, maybe several batches
         // before drawing, each as it would be in a frame of its own (switch events and the
@@ -1533,8 +1551,20 @@ export class UIManager {
             const mbh = this.hideMenu ? 0 : UIManager.MENUBARHEIGHT;
             const tbh = showing ? UIManager.TOOLBARHEIGHT : 0;
             this.canvasWrapper.style.top = (mbh + tbh) + 'px';
+            this.partsPanel.element.style.top = (mbh + tbh) + 'px';
         }
         this.setCanvasSize();
+    }
+
+    // show or hide the parts panel, as its menu item says
+    setPartsPanel(store: boolean): void {
+        const showing = this.menus.partsPanelCheckItem.getState();
+        this.partsPanel.setVisible(showing);
+        this.menus.partsPanelButton?.setAttribute('aria-pressed', String(showing));
+        if (store)
+            this.setOptionInStorage("partsPanel", showing);
+        this.setCanvasSize();
+        this.repaint();
     }
 
     updateToolbar(): void {
@@ -1545,6 +1575,7 @@ export class UIManager {
         else
             this.toolbar.setModeLabel(Locale.LS("Mode: ") + (this.app as any).classToLabelMap?.get(this.mouseModeStr));
         this.toolbar.highlightButton(this.mouseModeStr);
+        this.partsPanel.highlight(this.mouseModeStr);
     }
 
     pushSubcircuit(cce: any, allElms: CircuitElm[]): void {
