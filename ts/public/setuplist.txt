@@ -391,6 +391,7 @@ rs485.txt RS-485 vs. Single Wire
 conv-boost.txt Boost Converter
 conv-buck.txt Buck Converter
 conv-buck-feedback.txt Buck Converter with Feedback
+half-bridge-driver.txt Half Bridge with Gate Driver
 conv-buckboost.txt Buck-Boost Converter
 conv-cuk.txt Ćuk Converter
 conv-sepic.txt SEPIC Converter

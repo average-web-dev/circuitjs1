@@ -107,7 +107,7 @@ function copyPublicAssets(): Plugin {
       // Help pages linked from edit dialogs by relative URL (e.g.
       // "customlogic.html"), so they sit next to circuitjs.html.
       const pages = ['iframe.html', 'jsinterface.html', 'circuitjs/about.html',
-        'customlogic.html', 'customfunction.html', 'customtransformer.html',
+        'customlogic.html', 'scriptchip.html', 'customfunction.html', 'customtransformer.html',
         'diodecalc.html', 'subcircuits.html',
         'doc/subcircuit-pins1.png', 'doc/subcircuit-pins2.png']
       for (const page of pages) {

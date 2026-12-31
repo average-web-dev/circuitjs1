@@ -21,6 +21,7 @@
 // type: the Model Manager, model library files, and loading persistent models.
 
 import { CustomLogicModel } from "./CustomLogicModel";
+import { ScriptModel } from "./ScriptModel";
 import { DiodeModel } from "./DiodeModel";
 import { RelayModel } from "./RelayModel";
 import { TransistorModel } from "./TransistorModel";
@@ -57,6 +58,8 @@ export function elmModelTypes(): ModelType[] {
           typeName: () => "Relay" },
         { tag: "clm", registry: CustomLogicModel.registry, undump: (xml) => CustomLogicModel.undumpModelXml(xml),
           typeName: () => "Custom Logic" },
+        { tag: "scm", registry: ScriptModel.registry,      undump: (xml) => ScriptModel.undumpModelXml(xml),
+          typeName: () => "Script" },
         { tag: "plm", registry: PinLayoutModel.registry,   undump: (xml) => PinLayoutModel.undumpModelXml(xml),
           typeName: () => "Pin Layout" },
     ];

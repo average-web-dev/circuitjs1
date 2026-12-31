@@ -25,6 +25,7 @@ import { RelayModel } from "./RelayModel";
 import { TransistorModel } from "./TransistorModel";
 import { MosfetModel } from "./MosfetModel";
 import { CustomLogicModel } from "./CustomLogicModel";
+import { ScriptModel } from "./ScriptModel";
 import { PinLayoutModel } from "./PinLayoutModel";
 import { Scope } from "./Scope";
 import { HookRegistry } from "./HookRegistry";
@@ -116,6 +117,11 @@ export class CircuitXMLDeserializer {
             if (tagName === "clm") {
                 this.currentXmlElement = elem;
                 CustomLogicModel.undumpModelXml(this);
+                continue;
+            }
+            if (tagName === "scm") {
+                this.currentXmlElement = elem;
+                ScriptModel.undumpModelXml(this);
                 continue;
             }
             if (tagName === "plm") {
