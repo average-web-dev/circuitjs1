@@ -9,8 +9,9 @@ import { SubcircuitModel } from "./SubcircuitModel";
 import type { StoredLibrary } from "./LibraryStore";
 import { ModelRegistry } from "./ModelRegistry";
 import { MosfetModel } from "./MosfetModel";
+import { ScriptModel } from "./ScriptModel";
 import { TransistorModel } from "./TransistorModel";
-import { makeApp } from "./scripts/simHarness";
+import { loadCircuit, makeApp } from "./scripts/simHarness";
 
 const lib = (models: string, attrs = `name="Parts" version="1"`) => `<cir lib="1" ${attrs}>${models}</cir>`;
 const diode = (name: string, bv = 0) => `<dm nm="${name}" f="0" is="1e-9" rs="0.1" n="1.8" bv="${bv}" fi="0"/>`;
@@ -336,5 +337,29 @@ describe("ComponentLibraries", () => {
         expect(ce.compElmList.map((e: any) => e.getClassName())).toEqual(["ResistorElm", "DiodeElm"]);
         expect(ce.compElmList[1].model.name).toBe("EX-DIODE");
         expect(ce.getPostCount()).toBe(2);
+    });
+});
+
+describe("script models", () => {
+    const script = (right: string, volts: number) =>
+        `<scm nm="driver" f="0" l="IN" r="${right}">function step() { drive(OUT, ${volts}); }</scm>`;
+
+    it("come from libraries, and chips follow an update", async () => {
+        ScriptModel.registry.reset();
+        const url = "https://parts.example/lib.xml";
+        serve(lib(script("OUT", 5)));
+        await ComponentLibraries.add(url);
+        const model = ScriptModel.registry.get("driver")!;
+        expect(model.error).toBeNull();
+        loadCircuit(`<cir f="1" ts="1e-6"><ScriptChip x="0 0 32 0" f="0" mo="driver"/></cir>`, app);
+        const chip = app.elmList[0];
+        expect(chip.model).toBe(ScriptModel.registry.get("driver"));
+        expect(chip.getPostCount()).toBe(2);
+
+        serve(lib(script("OUT,EXTRA", 7), `name="Parts" version="2"`));
+        await ComponentLibraries.update(ComponentLibraries.libraries[0]!);
+        expect(chip.model.script.includes("drive(OUT, 7)")).toBe(true);
+        expect(chip.model).toBe(ScriptModel.registry.get("driver"));
+        expect(chip.getPostCount()).toBe(3);
     });
 });
