@@ -66,11 +66,8 @@ export class MosfetElm extends CircuitElm {
     capVoltDS: number = 0;
     geqDS: number = 0;
     ceqDS: number = 0;
-    // which posts are the source and drain, and which of our nodes the channel is connected to:
-    // the gate, node 1 and node 2, or the internal nodes behind the gate's and drain's series
-    // resistances.  Set in stamp()
-    sourcePost: number = 1;
-    drainPost: number = 2;
+    // which of our nodes the channel is connected to: the gate, node 1 and node 2, or the internal
+    // nodes behind the gate's and drain's series resistances.  Set in stamp()
     gateNode: number = 0;
     channelNode1: number = 1;
     channelNode2: number = 2;
@@ -220,6 +217,10 @@ export class MosfetElm extends CircuitElm {
     getInternalNodeCount(): number {
         return (this.hasGateResistance ? 1 : 0) + (this.hasDrainResistance ? 1 : 0);
     }
+
+    // n channel has its source at post 1 and its drain at post 2, and p channel the other way around
+    sourcePost(): number { return this.pnp === -1 ? 2 : 1; }
+    drainPost(): number { return this.pnp === -1 ? 1 : 2; }
 
     hasGateCaps(): boolean {
         return this.model.capGS > 0 || this.model.capGD > 0;
@@ -604,9 +605,6 @@ export class MosfetElm extends CircuitElm {
     }
 
     stamp(): void {
-        // the source is node 1 (n channel) or node 2 (p channel)
-        this.sourcePost = (this.pnp === -1) ? 2 : 1;
-        this.drainPost = 3 - this.sourcePost;
         this.gateNode = 0;
         this.channelNode1 = 1;
         this.channelNode2 = 2;
@@ -616,11 +614,11 @@ export class MosfetElm extends CircuitElm {
             CircuitElm.sim.stampResistor(this.nodes[0], this.nodes[this.gateNode], this.model.resG);
         }
         if (this.hasDrainResistance) {
-            if (this.drainPost === 1)
+            if (this.drainPost() === 1)
                 this.channelNode1 = internal;
             else
                 this.channelNode2 = internal;
-            CircuitElm.sim.stampResistor(this.nodes[this.drainPost], this.nodes[internal], this.model.resD);
+            CircuitElm.sim.stampResistor(this.nodes[this.drainPost()], this.nodes[internal], this.model.resD);
         }
 
         CircuitElm.sim.stampNonLinear(this.nodes[this.channelNode1]);
@@ -628,7 +626,7 @@ export class MosfetElm extends CircuitElm {
         if (this.hasGateCaps())
             CircuitElm.sim.stampNonLinear(this.nodes[this.gateNode]);
         if (this.hasDrainCap() && this.hasDrainResistance)
-            CircuitElm.sim.stampNonLinear(this.nodes[this.drainPost]);
+            CircuitElm.sim.stampNonLinear(this.nodes[this.drainPost()]);
 
         if (this.hasBodyTerminal())
             this.bodyTerminal = 3;
@@ -678,25 +676,25 @@ export class MosfetElm extends CircuitElm {
 
         // save gate cap state for next time step
         if (this.model.capGS > 0 && this.geqGS > 0)
-            this.capVoltGS = this.nodes[this.gateNode].v - this.nodes[this.sourcePost].v;
+            this.capVoltGS = this.nodes[this.gateNode].v - this.nodes[this.sourcePost()].v;
         if (this.model.capGD > 0 && this.geqGD > 0)
             this.capVoltGD = this.nodes[this.gateNode].v - this.innerDrain().v;
         if (this.hasDrainCap())
-            this.capVoltDS = this.nodes[this.drainPost].v - this.nodes[this.sourcePost].v;
+            this.capVoltDS = this.nodes[this.drainPost()].v - this.nodes[this.sourcePost()].v;
     }
 
     hasDrainCap(): boolean { return this.model.capDS > 0 && !this.isJfet(); }
 
     // the drain end of the channel, behind the series resistance if there is any
     private innerDrain(): CircuitNode {
-        return this.nodes[this.drainPost === 1 ? this.channelNode1 : this.channelNode2];
+        return this.nodes[this.drainPost() === 1 ? this.channelNode1 : this.channelNode2];
     }
 
     // currents through the capacitances, from the gate to the source and drain, and from the drain
     // to the source
     private gateSourceCurrent(): number {
         return (this.model.capGS > 0 && this.geqGS > 0)
-            ? this.geqGS * (this.nodes[this.gateNode].v - this.nodes[this.sourcePost].v) + this.ceqGS : 0;
+            ? this.geqGS * (this.nodes[this.gateNode].v - this.nodes[this.sourcePost()].v) + this.ceqGS : 0;
     }
 
     private gateDrainCurrent(): number {
@@ -706,7 +704,7 @@ export class MosfetElm extends CircuitElm {
 
     private drainSourceCurrent(): number {
         return this.hasDrainCap()
-            ? this.geqDS * (this.nodes[this.drainPost].v - this.nodes[this.sourcePost].v) + this.ceqDS : 0;
+            ? this.geqDS * (this.nodes[this.drainPost()].v - this.nodes[this.sourcePost()].v) + this.ceqDS : 0;
     }
 
     doStep(): void {
@@ -831,11 +829,11 @@ export class MosfetElm extends CircuitElm {
         // oscillatory behavior trapezoidal integration can cause when RC is
         // small relative to the timestep)
         if (this.model.capGS > 0 && this.geqGS > 0)
-            this.stampCap(gateN, this.nodes[this.sourcePost], this.geqGS, this.ceqGS);
+            this.stampCap(gateN, this.nodes[this.sourcePost()], this.geqGS, this.ceqGS);
         if (this.model.capGD > 0 && this.geqGD > 0)
             this.stampCap(gateN, this.innerDrain(), this.geqGD, this.ceqGD);
         if (this.hasDrainCap())
-            this.stampCap(this.nodes[this.drainPost], this.nodes[this.sourcePost], this.geqDS, this.ceqDS);
+            this.stampCap(this.nodes[this.drainPost()], this.nodes[this.sourcePost()], this.geqDS, this.ceqDS);
     }
 
     private stampCap(a: CircuitNode, b: CircuitNode, geq: number, ceq: number): void {
@@ -992,7 +990,7 @@ export class MosfetElm extends CircuitElm {
             return -this.gateSourceCurrent() - this.gateDrainCurrent();
         if (n === 3)
             return -this.diodeCurrent1 - this.diodeCurrent2;
-        const capCur = (n === this.sourcePost) ? this.gateSourceCurrent() + this.drainSourceCurrent()
+        const capCur = (n === this.sourcePost()) ? this.gateSourceCurrent() + this.drainSourceCurrent()
             : this.gateDrainCurrent() - this.drainSourceCurrent();
         return (n === 1) ? this.ids + this.diodeCurrent1 + capCur : -this.ids + this.diodeCurrent2 + capCur;
     }
