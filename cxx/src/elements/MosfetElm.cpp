@@ -520,6 +520,11 @@ void MosfetElm::calculate(bool finished) {
         drain = 1;
     }
     const int gateIdx = 0;
+    // if we limited the change of the source, move the gate along with it, so Vgs is what the
+    // circuit says.  The gate's capacitance makes them move together, as in the upper half of
+    // a half bridge, and then Vgs would be far off, and it might never converge
+    if (!finished && hasGateCaps())
+        vs[gateIdx] += vs[source] - nodes[source]->v;
     double vgs = vs[gateIdx] - vs[source];
     double vds = vs[drain] - vs[source];
     if (!finished && (nonConvergence(lastv1, vs[1]) || nonConvergence(lastv2, vs[2]) || nonConvergence(lastv0, vs[0])))
