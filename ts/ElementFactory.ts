@@ -64,19 +64,23 @@ export class ElementFactory {
 
     // the classes among names (and the ones they depend on) that still have to be loaded
     static missing(names: Iterable<string>): string[] {
-        const need = new Set<string>();
+        const need: string[] = [];
+        const visited = new Set<string>();
         const visit = (name: string) => {
-            if (need.has(name) || ElementFactory.classMap.has(name))
+            if (visited.has(name))
                 return;
+            visited.add(name);
             const lazy = ElementFactory.lazyMap.get(name);
             if (lazy == null)
                 return;
-            need.add(name);
+            if (!ElementFactory.classMap.has(name))
+                need.push(name);
+            // (even if it's loaded itself, the ones it depends on may still be loading)
             lazy.deps.forEach(visit);
         };
         for (const name of names)
             visit(name);
-        return [...need];
+        return need;
     }
 
     // load the named classes (and the ones they depend on) so create() can find them.
