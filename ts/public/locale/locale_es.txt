@@ -1976,3 +1976,6 @@
 "Edit Time Step"="Editar intervalo de tiempo"
 "always"="siempre"
 "must be positive"="debe ser positivo"
+"Parts Panel"="Panel de componentes"
+"words:add"="Añadir|Agregar"
+"Parts"="Componentes"

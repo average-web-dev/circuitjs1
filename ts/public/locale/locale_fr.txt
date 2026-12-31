@@ -1946,3 +1946,6 @@
 "Edit Time Step"="Modifier le pas de temps"
 "always"="toujours"
 "must be positive"="doit être positif"
+"Parts Panel"="Panneau des composants"
+"words:add"="Ajouter"
+"Parts"="Composants"

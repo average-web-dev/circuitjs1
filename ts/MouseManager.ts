@@ -213,7 +213,7 @@ export class MouseManager {
 		}
 		this.scopeDragger.reset();
 		lastTap = 0; // a multi-touch gesture is never part of a double-tap sequence
-		this.twoFingerTouch(midX, midY - cv.getBoundingClientRect().top);
+		this.twoFingerTouch(this.getCanvasX(cv, midX), this.getCanvasY(cv, midY));
 		return;
 	    }
 

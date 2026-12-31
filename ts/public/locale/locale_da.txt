@@ -1823,3 +1823,6 @@
 "Edit Time Step"="Rediger tidstrin"
 "always"="altid"
 "must be positive"="skal være positiv"
+"Parts Panel"="Komponentpanel"
+"words:add"="Tilføj"
+"Parts"="Komponenter"

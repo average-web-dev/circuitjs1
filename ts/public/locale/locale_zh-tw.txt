@@ -2064,3 +2064,6 @@
 "Edit Time Step"="編輯時間步長"
 "always"="總是"
 "must be positive"="必須為正數"
+"Parts Panel"="元件面板"
+"words:add"="加入|新增"
+"Parts"="元件"

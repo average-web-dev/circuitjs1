@@ -52,6 +52,8 @@ export class MobileUIManager extends UIManager {
         this.hideInfoBox = true;
         UIManager.VERTICALPANELWIDTH = 0;
         this.menus.toolbarCheckItem.setState(false);
+        this.menus.partsPanelCheckItem.setState(false);
+        this.partsPanel.setVisible(false);
         // taps are handled by TouchController, which shows the element sheet
         this.app.showPropsOnClick = false;
         this.app.showPropsOnCreate = false;

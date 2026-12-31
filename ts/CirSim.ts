@@ -718,8 +718,12 @@ export class CirSim {
     // start loading what constructElement(name) needs (the class, or a subcircuit model's
     // elements), so it's ready by the time the user places one
     static preloadClass(name: string): void {
-        ElementFactory.ensureLoaded(CirSim.classesForName(name))
+        CirSim.loadClass(name)
             .catch(e => CirSim.console("can't load " + name + ": " + e));
+    }
+
+    static async loadClass(name: string): Promise<void> {
+        await ElementFactory.ensureLoaded(CirSim.classesForName(name));
     }
 
     // whether constructElement(name) has everything it needs loaded

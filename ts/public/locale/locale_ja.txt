@@ -1983,3 +1983,6 @@
 "Edit Time Step"="時間ステップを編集"
 "always"="常に"
 "must be positive"="正の値である必要があります"
+"Parts Panel"="部品パネル"
+"words:add"="を追加"
+"Parts"="部品"

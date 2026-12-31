@@ -309,6 +309,10 @@ export class CommandPaletteRegistry {
         CommandPaletteRegistry.addToggle("options:toolbar", "Toolbar", "Options", "toolbar show hide", {
             execute: () => { toolbar.toggle(); app.setToolbar(); }
         });
+        const partsPanel = m.partsPanelCheckItem;
+        CommandPaletteRegistry.addToggle("options:partspanel", "Parts Panel", "Options", "parts panel components library show hide", {
+            execute: () => partsPanel.toggle()
+        });
         const crossHair = m.crossHairCheckItem;
         CommandPaletteRegistry.addToggle("options:crosshair", "Show Cursor Crosshair", "Options", "crosshair cursor", {
             execute: () => { crossHair.toggle(); app.setOptionInStorage("crossHair", crossHair.getState()); }

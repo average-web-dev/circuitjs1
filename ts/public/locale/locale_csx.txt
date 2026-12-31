@@ -1963,3 +1963,6 @@
 "Edit Time Step"="Upravit časový krok"
 "always"="vždy"
 "must be positive"="musí být kladné"
+"Parts Panel"="Panel součástek"
+"words:add"="Přidat|Přidejte"
+"Parts"="Součástky"

@@ -388,6 +388,9 @@ export class Menus {
     // where a part lives in the menu tree.
     elementCategories: Map<string, string> = new Map();
 
+    // Draw submenu title -> the element class names in it, in order. Backs the parts panel.
+    elementGroups: Map<string, string[]> = new Map();
+
     // Element class name -> English source label ("Add Resistor"). The menu
     // shows the localized label, but the search should still match the English
     // term in every locale.
@@ -454,12 +457,14 @@ export class Menus {
     conventionCheckItem      = new CheckItem(true);
     noEditCheckItem          = new CheckItem();
     toolbarCheckItem         = new CheckItem(true);
+    partsPanelCheckItem      = new CheckItem();
 
     menuBar: HTMLElement = document.createElement('nav');
     // right-click context popup — same Draw menu content, built separately
     mainMenuBar: HTMLElement = document.createElement('ul');
     elmMenuBar: HTMLElement = document.createElement('ul');
     subcircuitMenuBar: Menu[] | null = null;
+    partsPanelButton: HTMLElement | null = null;
 
     hideMenu: boolean = false;
     isMac: boolean = false;
@@ -618,12 +623,16 @@ export class Menus {
         this.smallGridCheckItem.setCommand({ execute: () => this.app.setGrid() });
         optMenu.addCheckItem(this.toolbarCheckItem, "Toolbar");
         this.toolbarCheckItem.setCommand({ execute: () => this.app.ui?.setToolbar() });
+        optMenu.addCheckItem(this.partsPanelCheckItem, "Parts Panel");
+        this.partsPanelCheckItem._li?.classList.add('partsPanelItem');
+        this.partsPanelCheckItem.setCommand({ execute: () => this.app.ui?.setPartsPanel(true) });
         optMenu.addCheckItem(this.crossHairCheckItem, "Show Cursor Cross Hairs");
         this.crossHairCheckItem.setCommand({ execute: () =>
             this.app.ui?.setOptionInStorage("crossHair", this.crossHairCheckItem.getState()) });
         optMenu.addCheckItem(this.euroResistorCheckItem, "European Resistors");
         optMenu.addCheckItem(this.showOhmCheckItem, "Show Ω Unit");
         optMenu.addCheckItem(this.euroGatesCheckItem, "IEC Gates");
+        this.euroGatesCheckItem.setCommand({ execute: () => this.app.ui?.partsPanel?.redrawIcons() });
         optMenu.addCheckItem(this.printableCheckItem, "White Background");
         const themeMenu = new Menu(this.app);
         themeMenu.addCheckItem(this.themeSystemCheckItem, "Follow System");
@@ -650,6 +659,7 @@ export class Menus {
         // if (TestCreator.enabled) toolsMenu.addCommand(Locale.LS("Create Test"), "tools", "createTest");
 
         // ---- Assemble horizontal bar ----
+        this.addPartsPanelButton(this.menuBarRow);
         this.addTopItem(this.menuBarRow, Locale.LS("File"),    fileMenu);
         this.addTopItem(this.menuBarRow, Locale.LS("Edit"),    editMenu);
         this.addTopItem(this.menuBarRow, Locale.LS("Draw"),    drawMenu);
@@ -899,8 +909,14 @@ export class Menus {
 
     makeClassCheckItems(menu: Menu, items: string[], category?: string): void {
         for (let i = 0; i < items.length; i += 2) {
-            if (category != null)
+            if (category != null) {
                 this.elementCategories.set(items[i + 1], category);
+                const group = this.elementGroups.get(category) ?? [];
+                // (the Draw menu is made twice, see composeMainMenu())
+                if (!group.includes(items[i + 1]))
+                    group.push(items[i + 1]);
+                this.elementGroups.set(category, group);
+            }
             this.elementLabels.set(items[i + 1], items[i]);
             menu.addCheckboxItem(this.getClassCheckItem(Locale.LS(items[i]), items[i + 1]));
         }
@@ -987,6 +1003,23 @@ export class Menus {
     }
 
     // ---- Private helpers ----
+
+    // the button at the left end of the menu bar that shows and hides the parts panel
+    private addPartsPanelButton(row: HTMLTableRowElement): void {
+        const button = this.partsPanelButton = document.createElement('button');
+        button.type = 'button';
+        button.className = 'partsPanelButton';
+        button.title = Locale.LS("Parts Panel");
+        button.setAttribute('aria-label', button.title);
+        button.innerHTML = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='currentColor' " +
+            "stroke-width='1.3' aria-hidden='true'><rect x='1.5' y='2.5' width='13' height='11' rx='1.5'/><path d='M6 2.5v11'/></svg>";
+        button.addEventListener('mousedown', e => e.preventDefault());
+        button.addEventListener('click', () => this.partsPanelCheckItem.toggle());
+        const td = document.createElement('td');
+        td.className = 'partsPanelCell';
+        td.appendChild(button);
+        row.appendChild(td);
+    }
 
     // Add a top-level item to the horizontal menu bar (clicking toggles the dropdown).
     private addTopItem(row: HTMLTableRowElement, label: string, menu: Menu): HTMLElement {

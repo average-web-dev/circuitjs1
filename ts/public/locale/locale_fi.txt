@@ -1880,3 +1880,6 @@
 "Edit Time Step"="Muokkaa aika-askelta"
 "always"="aina"
 "must be positive"="täytyy olla positiivinen"
+"Parts Panel"="Komponenttipaneeli"
+"words:add"="Lisää"
+"Parts"="Komponentit"

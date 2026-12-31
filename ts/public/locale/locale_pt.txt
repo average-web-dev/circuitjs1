@@ -2011,3 +2011,6 @@
 "Edit Time Step"="Editar Intervalo de Tempo"
 "always"="sempre"
 "must be positive"="deve ser positivo"
+"Parts Panel"="Painel de componentes"
+"words:add"="Inserir|Adicionar"
+"Parts"="Componentes"
