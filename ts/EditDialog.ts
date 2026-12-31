@@ -315,8 +315,13 @@ export class EditDialog extends Dialog {
             } else if (ei.textArea !== null) {
                 const ta = document.createElement("textarea");
                 ta.value = ei.textArea.value ?? "";
-                ta.rows = 4;
-                ta.cols = 40;
+                ta.rows = ei.textArea.rows ?? 4;
+                ta.cols = ei.textArea.cols ?? 40;
+                if (ei.textArea.code) {
+                    ta.classList.add("code");
+                    ta.wrap = "off";
+                    ta.spellcheck = false;
+                }
                 ei.textArea.element = ta;
                 if (this.firstInput === null)
                     this.firstInput = ta;

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Scripted Chips</title>
+<style>
+body { font-family: sans-serif; line-height: 1.5; max-width: 50em; margin: 2em auto; padding: 0 1em; }
+pre { background: #f0f0f0; padding: .7em 1em; overflow-x: auto; }
+table { border-collapse: collapse; }
+td, th { border: 1px solid #bbb; padding: .3em .7em; text-align: left; vertical-align: top; }
+</style>
+</head><body>
+<h1>Scripted Chips</h1>
+<p>With a scripted chip, you can make your own part by writing what it does as a small script: a gate driver, a
+comparator with hysteresis, a controller for a converter... It's in the Draw menu under "Digital Chips".</p>
+<p>Every scripted chip has a model, which has its pins and its script. Any number of chips can have the same model.
+To make your own, choose the one that's closest, and press "Create New Model".</p>
+<p><b>Left Pins</b> and <b>Right Pins</b> are the names of the pins from top to bottom, with commas between them.
+The script uses the pins by these names, so they can only have letters, digits and _. Leave a name out
+(<tt>A,,B</tt>) for a gap. With "Pin Layout", the pins can be put on the other sides too.</p>
+
+<h2>The script</h2>
+<pre>const rising = 3, falling = 2;  // input thresholds, in volts
+const ohms = 50;                // of the output
+
+let on = false;
+
+// runs once every timestep
+function step() {
+  if (v(IN) &gt; rising) on = true;
+  if (v(IN) &lt; falling) on = false;
+  drive(OUT, on ? 0 : 5, ohms);
+}</pre>
+<p>The function <tt>step()</tt> runs once after every timestep. It looks at the voltages, and says what's connected
+to the pins from now on. That holds for one timestep: <b>a pin that step() doesn't connect is open</b>. Variables outside
+of functions keep their values from one step to the next, and start over when you press Reset.</p>
+<table>
+<tr><th>Function</th><th></th></tr>
+<tr><td><tt>v(A)</tt></td><td>the voltage at pin A</td></tr>
+<tr><td><tt>v(A, B)</tt></td><td>the voltage from pin A to pin B, so v(A) - v(B)</td></tr>
+<tr><td><tt>i(A)</tt></td><td>the current going into the chip at pin A</td></tr>
+<tr><td><tt>connect(A, B, ohms)</tt></td><td>connect two pins through a resistance, like a switch that's on.
+1 ohm if it's left out, and at least 0.001 ohms</td></tr>
+<tr><td><tt>drive(A, volts, ohms)</tt></td><td>a voltage source from ground to pin A, with an internal resistance (1 ohm if it's left out)</td></tr>
+<tr><td><tt>drive(A, volts, ohms, B)</tt></td><td>the same, but from pin B to pin A</td></tr>
+<tr><td><tt>current(A, B, amps)</tt></td><td>a current through the chip from pin A to pin B</td></tr>
+<tr><td><tt>time</tt></td><td>the time since the script was started, in seconds</td></tr>
+<tr><td><tt>dt</tt></td><td>the length of the last timestep, in seconds</td></tr>
+</table>
+<p>If the outputs of a real part are switches to its supply pins, use <tt>connect()</tt> for them. Then the
+current comes from the supply as it does in the real part, and it works with floating supplies. Use <tt>drive()</tt> if you don't want to
+draw the supply.</p>
+
+<h2>The language</h2>
+<p>It's a part of JavaScript: <tt>let</tt>, <tt>const</tt>, <tt>if</tt>/<tt>else</tt>, <tt>for</tt>, <tt>while</tt>,
+<tt>do</tt>, <tt>break</tt>, <tt>continue</tt>, functions with <tt>return</tt>, the usual operators (<tt>+ - * / % **</tt>,
+<tt>&lt; &gt; == !=</tt>, <tt>&amp;&amp; || !</tt>, <tt>? :</tt>, <tt>&amp; | ^ ~ &lt;&lt; &gt;&gt;</tt>) and comments.</p>
+<ul>
+<li>Values are numbers, <tt>true</tt> and <tt>false</tt>, and arrays of numbers: <tt>[1, 2, 3]</tt>, or
+<tt>array(100)</tt> for 100 zeros. <tt>a[0]</tt> is the first one, and <tt>a.length</tt> how many there are.</li>
+<li>There's <tt>abs, sqrt, exp, log, sin, cos, tan, asin, acos, atan, atan2, floor, ceil, round, trunc, sign, pow,
+min, max, random</tt> and <tt>PI</tt>.</li>
+<li>There's no text, and there are no objects.</li>
+</ul>
+<p>A script can't do anything but calculate and connect its pins, so a circuit with scripts from someone else is as safe as any other.</p>
+
+<h2>Things to know</h2>
+<ul>
+<li>The script always sees the voltages of the last timestep, so the chip reacts one timestep late. The timestep
+(Options &gt; Other Options...) has to be a lot shorter than the times in your script. For a dead time of 300 ns, it
+should be about 10 ns.</li>
+<li>For the same reason, an amplifier with a high gain and feedback can oscillate. Let its output
+follow slowly, like a real one: <tt>out += (target - out) * dt / 1e-6;</tt></li>
+<li>If there's an error in the script, the chip shows "error", and its pins are open. Hover the mouse over it to see
+what's wrong.</li>
+<li>A step can do up to 100000 loops and function calls.</li>
+</ul>
+
+<h2>Example: half bridge gate driver</h2>
+<p>This is the built-in model <tt>half-bridge-driver</tt>. It turns on two N-channel MOSFETs in turn. The upper one's
+supply is between VB and VS, and goes up and down with the half bridge: a capacitor there is charged through a
+diode from VCC while the lower MOSFET is on.</p>
+<p>Left Pins: <tt>VCC,HIN,LIN,COM</tt><br>Right Pins: <tt>VB,HO,VS,LO</tt></p>
+<pre>// Half bridge gate driver with bootstrap supply
+const threshold = 2.5;    // of the inputs, in volts
+const minSupply = 8;      // outputs stay off below this
+const deadTime = 300e-9;  // both outputs are off this long
+const highOhms = 10;      // from the outputs to their supplies
+const lowOhms = 5;        // from the outputs to VS and COM
+
+let high = false, low = false;
+let lastOff = -1;
+
+function step() {
+  const powered = v(VCC, COM) &gt; minSupply;
+  const hin = v(HIN, COM) &gt; threshold;
+  const lin = v(LIN, COM) &gt; threshold;
+
+  // both inputs on turns both outputs off
+  const wantHigh = powered &amp;&amp; hin &amp;&amp; !lin &amp;&amp; v(VB, VS) &gt; minSupply;
+  const wantLow = powered &amp;&amp; lin &amp;&amp; !hin;
+
+  if ((high &amp;&amp; !wantHigh) || (low &amp;&amp; !wantLow)) {
+    high = false;
+    low = false;
+    lastOff = time;
+  }
+  if (time - lastOff &gt;= deadTime) {
+    high = wantHigh;
+    low = wantLow;
+  }
+
+  if (high) connect(HO, VB, highOhms); else connect(HO, VS, lowOhms);
+  if (low) connect(LO, VCC, highOhms); else connect(LO, COM, lowOhms);
+}</pre>
+</body></html>

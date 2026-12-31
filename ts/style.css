@@ -162,6 +162,15 @@ select, textarea {
     padding: 3px 6px;
 }
 
+textarea.code {
+    font-family: ui-monospace, Consolas, Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    tab-size: 2;
+    max-width: 80vw;
+    max-height: 60vh;
+}
+
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: none;
     border-color: var(--accent);

@@ -857,6 +857,7 @@ export class Menus {
             "Add Half Adder",           "HalfAdderElm",
             "Add Digital Comparator (7485)", "DigitalComparatorElm",
             "Add Custom Logic",         "UserDefinedLogicElm",  // don't change this, it will break people's saved shortcuts
+            "Add Scripted Chip",        "ScriptChipElm",
             "Add Static RAM",           "SRAMElm",
             "Add ROM",                  "ROMElm",
             "Add Bus Transceiver",      "BusTransceiverElm",

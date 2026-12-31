@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import { CirSim } from "../CirSim";
 import { StringTokenizer } from "../StringTokenizer";
 import { CustomLogicModel } from "../CustomLogicModel";
+import { ScriptModel } from "../ScriptModel";
 import { DiodeModel } from "../DiodeModel";
 import { TransistorModel } from "../TransistorModel";
 import { SubcircuitModel } from "../SubcircuitModel";
@@ -40,7 +41,8 @@ function loadXmlCircuit(text: string, app: any): number {
     const models: Record<string, (x: CircuitXMLDeserializer) => unknown> = {
         dm: x => DiodeModel.undumpModelXml(x), tm: x => TransistorModel.undumpModelXml(x),
         mm: x => MosfetModel.undumpModelXml(x), rlm: x => RelayModel.undumpModelXml(x),
-        clm: x => CustomLogicModel.undumpModelXml(x), ccm: x => SubcircuitModel.undumpModelXml(x),
+        clm: x => CustomLogicModel.undumpModelXml(x), scm: x => ScriptModel.undumpModelXml(x),
+        ccm: x => SubcircuitModel.undumpModelXml(x),
     };
     for (const elem of [...root.children]) {
         const tag = elem.tagName;
