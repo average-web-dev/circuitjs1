@@ -660,6 +660,11 @@ export class MosfetElm extends CircuitElm {
             drain = 1;
         }
         const gateIdx = 0;
+        // if we limited the change of the source, move the gate along with it, so Vgs is what the
+        // circuit says.  The gate's capacitance makes them move together, as in the upper half of
+        // a half bridge, and then Vgs would be far off, and it might never converge
+        if (!finished && this.hasGateCaps())
+            vs[gateIdx] += vs[source] - this.nodes[source].v;
         let vgs = vs[gateIdx] - vs[source];
         let vds = vs[drain] - vs[source];
         if (!finished && (this.nonConvergence(this.lastv1, vs[1]) || this.nonConvergence(this.lastv2, vs[2]) || this.nonConvergence(this.lastv0, vs[0])))
